@@ -538,7 +538,7 @@ document.addEventListener('change', (e) => {
 UI.lastToday = keyOf(todayD());
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; const tk = keyOf(todayD()); if (UI.view === UI.lastToday || UI.view > tk) UI.view = tk; UI.lastToday = tk; render(); });
 render();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }); let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
 </script>
 </body>
 </html>
