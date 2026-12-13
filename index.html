@@ -123,7 +123,7 @@ const ROUT = {
   5: ['Piernas + core', [['Sentadilla búlgara','3×10'],['Curl femoral','3×12'],['Extensión de cuádriceps','2×15'],['Gemelos','3×15'],['Farmer walk','3×30–40 s'],['Plancha','3×45 s'],['Crunch en polea','3×12']]]
 };
 const DEADLINE = new Date(2027, 4, 1);
-const START = new Date(2026, 4, 1);
+const START = new Date(2026, 11, 13);
 const GOALS = [{ id: 'dinero', name: 'Dinero' }, { id: 'fisico', name: 'Físico' }, { id: 'aviacion', name: 'Aviación' }, { id: 'foco', name: 'Foco' }, { id: 'personal', name: 'Personal' }];
 const AC = { dinero: '34,197,94', fisico: '239,68,68', aviacion: '56,189,248', foco: '255,106,0', personal: '196,181,253' };
 const GNAME = { dinero: 'Dinero', fisico: 'Físico', aviacion: 'Aviación', foco: 'Foco', personal: 'Personal' };
@@ -303,8 +303,14 @@ function vInicio(C) {
   const now = new Date();
   h += '<div style="display:flex;align-items:center;gap:12px"><img src="img/pulpo.png" alt="" style="width:58px;height:44px;object-fit:contain;animation:float 3.2s ease-in-out infinite">'
     + '<div style="flex:1;min-width:0"><div class="m" style="font-size:11px;letter-spacing:2px;color:#A3A3A3">PANEL FELIPE</div>'
-    + '<div class="h red" style="font-size:25px;font-weight:700;line-height:1.1;margin-top:2px">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div>'
-    + '<div class="h red" id="clock" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.9">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</div></div></div>';
+    + '<div class="h red" style="font-size:33px;font-weight:700;line-height:1.05;margin-top:2px">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div>'
+    + '<div class="h red" id="clock" style="font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.9">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</div></div></div>';
+  // cuenta regresiva
+  h += '<div class="card" style="gap:12px;border-color:#5a1410"><div class="lbl red">Tiempo para cumplir tus metas · hasta 01/05/2027</div>'
+    + '<div style="display:flex;align-items:flex-end;gap:10px"><div class="h red" id="dleft" data-n="' + dLeft + '" style="font-size:64px;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums">' + dLeft + '</div>'
+    + '<div style="padding-bottom:4px"><div class="red" style="font-size:15px;font-weight:600">días</div><div class="h red" id="hms" style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">--:--:--</div></div></div>'
+    + '<div>' + bar('time', tp, true) + '<div class="m" style="font-size:10.5px;color:#A3A3A3;margin-top:6px">' + tp + '% del tiempo usado (13/12/2026 → 01/05/2027)</div></div>'
+    + '</div>';
   h += '<div class="card" style="padding:0;overflow:hidden;gap:0"><canvas id="map" aria-label="Vos conectado con tus metas"></canvas></div>';
   if (!sbKey()) h += '<div class="card" style="border-color:#22C55E;gap:8px"><span class="h" style="font-size:17px;font-weight:700;color:#22C55E">Conectar con tu nube privada</span><span style="font-size:13px;color:#D4D4D4;line-height:1.45">Pegá tu código de sincronización (te lo pasó Claude). Se hace una sola vez.</span>' + (SB.st === 'llave' ? '<span class="m" style="font-size:11px;color:#FF3B30">Ese código no funciona. Revisalo.</span>' : '') + '<div style="display:flex;gap:8px"><input id="sbk" placeholder="Código" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn" data-a="sblink" style="background:#22C55E">Conectar</button></div></div>';
   if (!C.isToday) h += '<button data-a="today" class="m" style="min-height:44px;border:1px solid #FF6A00;background:rgba(255,106,0,.1);color:#FF7A1A;border-radius:10px;font-size:12px;font-weight:700">Editando el ' + C.VD.getDate() + '/' + (C.VD.getMonth() + 1) + ' · tocá para volver a hoy</button>';
@@ -321,12 +327,6 @@ function vInicio(C) {
       + '</div>';
   });
   if (C.c7('tests').t && C.c7('tests').d * 2 < 10) h += '<div class="m" style="font-size:11px;line-height:1.5;color:#FF8A33;border:1px solid #3a1f0d;background:#0d0602;border-radius:10px;padding:9px 12px">! Al ritmo actual no llegás: hacés ' + fmtN(C.c7('tests').d * 2) + (C.c7('tests').d * 2 === 1 ? ' test' : ' tests') + ' por semana y necesitás 10.</div>';
-  // cuenta regresiva
-  h += '<div class="card" style="gap:12px;border-color:#5a1410"><div class="lbl red">Cuenta regresiva · 01/05/2027</div>'
-    + '<div style="display:flex;align-items:flex-end;gap:10px"><div class="h red" id="dleft" data-n="' + dLeft + '" style="font-size:64px;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums">' + dLeft + '</div>'
-    + '<div style="padding-bottom:4px"><div class="red" style="font-size:15px;font-weight:600">días</div><div class="h red" id="hms" style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">--:--:--</div></div></div>'
-    + '<div>' + bar('time', tp, true) + '<div class="m" style="font-size:10.5px;color:#A3A3A3;margin-top:6px">' + tp + '% del año recorrido (01/05/2026 → 01/05/2027)</div></div>'
-    + '</div>';
   // las 10 metas y las acciones que las mueven
   const ach = (ids) => '<div class="chips" style="gap:5px">' + ids.map(id => { const t = C.TASKS.find(x => x.id === id); return t ? taskBtn(t, C, true) : ''; }).join('') + '</div>';
   const M10 = metas(C).map(g => [g.list, g.how, g.p, g.acts, g.extra || '']);
