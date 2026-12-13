@@ -297,21 +297,10 @@ function vInicio(C) {
   // las 10 metas y las acciones que las mueven
   const ach = (ids) => '<div class="chips" style="gap:5px">' + ids.map(id => { const t = C.TASKS.find(x => x.id === id); return t ? taskBtn(t, C, true) : ''; }).join('') + '</div>';
   const sd = SYL.filter(s => sylDone(s[0])).length;
-  const M10 = [
-    ['USD 30k netos por mes', 'Falta conectar Utmify', 0, ['tests']],
-    ['USD 150k generados', 'Falta conectar Utmify', 0, ['tests']],
-    ['Depto propio', 'Lo paga el ingreso de la meta 1', 0, ['tests']],
-    ['Setup Miami 2027', 'MacBook, monitor, silla, escritorio, Watch, Osmo', 0, ['tests']],
-    ['Peugeot 208 GT negro', 'Lo paga el ingreso de la meta 1', 0, ['tests']],
-    ['Placas Impultienda 200k y 500k', 'Ventas acumuladas', 0, ['tests']],
-    ['Placa Utmify 1M de reales', 'Facturación acumulada', 0, ['tests']],
-    ['Piloto privado (PPA)', sd + ' de ' + SYL.length + ' lecciones del syllabus', sd / SYL.length * 100, ['avia']],
-    ['75 kg y 100 kg en banca', pesoA + ' kg · banca ' + ep + ' kg', ((pesoA - 63) / 12 + (ep - 70) / 47) * 50, ['gym', 'desayuno', 'almuerzo', 'merienda', 'cena', 'sueno']],
-    ['10k seguidores, negocio automatizado y amigos emprendedores', 'Llega por volumen de trabajo', C.tw * 10, ['tests', 'wake', 'redes']]
-  ];
-  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:18px;font-weight:700">Las 10 metas</span><span class="m" style="font-size:10px;color:#8a8a8a">y las acciones que las mueven</span></div>'
-    + M10.map((g, i) => '<div style="border-top:1px solid #1a1a1a;padding-top:10px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:10px;align-items:baseline"><span class="h" style="color:#FF6A00;font-weight:700;font-size:15px;width:22px;flex:none">' + (i + 1) + '</span><span style="flex:1;font-weight:600;font-size:14.5px;line-height:1.3">' + g[0] + '</span><span class="m" style="font-size:11px;font-weight:700">' + (g[2] ? Math.round(Math.max(0, Math.min(100, g[2]))) + '%' : '—') + '</span></div>'
-      + '<div style="padding-left:32px;display:flex;flex-direction:column;gap:6px">' + bar('m' + i, g[2]) + '<span class="m" style="font-size:10px;color:#8f8f8f">' + esc(g[1]) + '</span>' + (C.TASKS.some(t => g[3].includes(t.id)) ? ach(g[3]) : '<span class="m" style="font-size:10px;color:#666">Hoy sin acción (fin de semana)</span>') + '</div></div>').join('') + '</div>';
+  const M10 = metas(C).map(g => [g.list, g.how, g.p, g.acts]);
+  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:18px;font-weight:700">Mis metas</span><span class="m" style="font-size:10px;color:#8a8a8a">y las acciones que las mueven</span></div>'
+    + M10.map((g, i) => '<div style="border-top:1px solid #1a1a1a;padding-top:10px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:10px;align-items:baseline"><span class="h" style="color:#FF6A00;font-weight:700;font-size:15px;width:22px;flex:none">' + (i + 1) + '</span><span style="flex:1;font-weight:600;font-size:14.5px;line-height:1.3">' + g[0] + '</span><span class="m" style="font-size:11px;font-weight:700">' + (g[2] !== null ? Math.round(Math.max(0, Math.min(100, g[2]))) + '%' : '—') + '</span></div>'
+      + '<div style="padding-left:32px;display:flex;flex-direction:column;gap:6px">' + bar('m' + i, g[2] || 0) + (g[1] ? '<span class="m" style="font-size:10px;color:#8f8f8f">' + esc(g[1]) + '</span>' : '') + (C.TASKS.some(t => g[3].includes(t.id)) ? ach(g[3]) : '<span class="m" style="font-size:10px;color:#666">Hoy sin acción (fin de semana)</span>') + '</div></div>').join('') + '</div>';
   // secciones
   const sec = [['aviacion', 'Aviación', simLeft() + ' sim. restantes', '#000', 'img/aviacion.jpg', 'object-fit:cover;object-position:30% 50%'],
     ['negocio', 'Negocio', C.tw + '/10 tests semana', '#fff', 'img/impultienda.png', 'object-fit:cover;object-position:center 30%'],
@@ -471,7 +460,9 @@ function mapDraw(cv, md, t, out) {
   pts.forEach(p => {
     const ca = Math.cos(p.a); const side = ca > 0.25 ? 'l' : ca < -0.25 ? 'r' : 'c';
     x.textAlign = side === 'l' ? 'left' : side === 'r' ? 'right' : 'center';
-    const tx = p.x + (side === 'l' ? 10 : side === 'r' ? -10 : 0), up = Math.sin(p.a) < 0;
+    x.font = '700 11px "Space Grotesk", sans-serif'; const w1 = x.measureText(p.name).width; x.font = '9px "JetBrains Mono", monospace'; const ww = Math.max(w1, x.measureText(p.sub).width);
+    let tx = p.x + (side === 'l' ? 10 : side === 'r' ? -10 : 0); const up = Math.sin(p.a) < 0;
+    if (side === 'r') tx = Math.max(tx, ww + 4); else if (side === 'l') tx = Math.min(tx, W - ww - 4); else tx = Math.max(ww / 2 + 4, Math.min(W - ww / 2 - 4, tx));
     const ty = side === 'c' ? p.y + (up ? -22 : 16) : p.y - 5;
     x.font = '700 11px "Space Grotesk", sans-serif'; x.fillStyle = p.fill > 0 ? 'rgb(' + p.col + ')' : '#ffffff'; x.fillText(p.name, tx, ty);
     x.font = '9px "JetBrains Mono", monospace'; x.fillStyle = '#9a9a9a'; x.fillText(p.sub, tx, ty + 12);
@@ -480,15 +471,29 @@ function mapDraw(cv, md, t, out) {
   if (out) out.hubScreen = pts.map(p => ({ id: p.hub, x: p.x, y: p.y }));
 }
 const MAP_OUT = {};
+function metas(C) {
+  const sd = SYL.filter(s => sylDone(s[0])).length, pesoA = pesoActual(), ep = epley();
+  const din = ['tests'];
+  return [
+    { name: '30K / mes', sub: 'meta principal', hub: 'dinero', list: 'USD 30k netos por mes', how: 'Ganancia del mes', p: null, acts: din },
+    { name: 'Placa Utmify', sub: '1M reales', hub: 'dinero', list: 'Placa Utmify 1M de reales', how: 'Facturación acumulada en Utmify', p: null, acts: din },
+    { name: 'Placa 200K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 200K', how: 'Ventas acumuladas en Impultienda', p: null, acts: din },
+    { name: 'Placa 500K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 500K', how: 'Ventas acumuladas en Impultienda', p: null, acts: din },
+    { name: 'Placa 1M', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 1M', how: 'Ventas acumuladas en Impultienda', p: null, acts: din },
+    { name: 'Viaje a EE.UU.', sub: 'Miami 2027', hub: 'dinero', list: 'Viaje a Miami 2027', how: '', p: null, acts: din },
+    { name: 'Setup comprado', sub: 'Mac · monitor · silla', hub: 'dinero', list: 'Setup completo comprado', how: '', p: null, acts: din },
+    { name: 'Depto propio', sub: 'vivir solo', hub: 'dinero', list: 'Depto propio', how: '', p: null, acts: din },
+    { name: '208 GT negro', sub: 'auto', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', how: '', p: null, acts: din },
+    { name: '75 kg', sub: pesoA + ' kg hoy', hub: 'fisico', list: 'Pesar 75 kg', how: 'Peso: ' + pesoA + ' kg → 75 kg', p: (pesoA - 63) / 12 * 100, acts: ['desayuno', 'almuerzo', 'merienda', 'cena', 'sueno'] },
+    { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: ep ? Math.max(0, (ep - 55) / 45 * 100) : 0, acts: ['gym'] },
+    { name: 'Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', hub: 'aviacion', list: 'Licencia de piloto privado', how: sd + ' de ' + SYL.length + ' lecciones del syllabus', p: sd / SYL.length * 100, acts: ['avia'] },
+    { name: 'Marca 10K IG', sub: 'consecuencia', hub: 'todo', list: 'Marca personal 10K en IG', how: 'Llega como consecuencia de las otras metas', p: null, acts: ['wake', 'redes'], cons: true }
+  ];
+}
 function mapData(C) {
   const sd = SYL.filter(s => sylDone(s[0])).length;
   const fr = (g) => { const L = C.TASKS.filter(t => t.goal === g); return L.length ? L.reduce((a, t) => a + tv(C.done, t.id), 0) / L.length : 0; };
-  const G = [
-    ['30K / mes', 'meta principal', 'dinero'], ['Placa Utmify', '1M reales', 'dinero'], ['Placa 200K', 'Impultienda', 'dinero'], ['Placa 500K', 'Impultienda', 'dinero'],
-    ['Viaje a EE.UU.', 'Miami 2027', 'dinero'], ['Setup comprado', 'Mac · monitor · silla', 'dinero'], ['Depto propio', 'vivir solo', 'dinero'], ['208 GT', 'negro', 'dinero'],
-    ['75 kg', pesoActual() + ' kg hoy', 'fisico'], ['100 kg banca', 'máx. ' + epley() + ' kg', 'fisico'], ['Piloto privado', sd + '/' + SYL.length + ' lecciones', 'aviacion']
-  ];
-  return { energy: fr('foco'), goals: G.map(g => ({ name: g[0], sub: g[1], hub: g[2], fill: fr(g[2]), col: AC[g[2]] })) };
+  return { energy: fr('foco'), goals: metas(C).map(g => ({ name: g.name, sub: g.sub, hub: g.hub, fill: g.hub === 'todo' ? C.dayPct / 100 : fr(g.hub), col: g.hub === 'todo' ? '200,200,200' : AC[g.hub], cons: g.cons })) };
 }
 
 (function mapLoop(ts) {
@@ -500,7 +505,7 @@ document.addEventListener('click', (e) => {
   const cv = e.target.closest && e.target.closest('#map'); if (!cv || !MAP_OUT.hubScreen) return;
   const r = cv.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 40;
   MAP_OUT.hubScreen.forEach(hb => { const d = Math.hypot(hb.x - px, hb.y - py); if (d < bd) { bd = d; best = hb; } });
-  if (best) A.tab({ dinero: 'negocio', foco: 'personal', fisico: 'fisico', aviacion: 'aviacion' }[best.id]);
+  if (best) A.tab({ dinero: 'negocio', foco: 'personal', fisico: 'fisico', aviacion: 'aviacion', todo: 'personal' }[best.id]);
 });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
