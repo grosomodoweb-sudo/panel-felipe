@@ -190,8 +190,8 @@ const SETUP = [['mac', 'MacBook Pro 16'], ['monitor', 'Monitor curvo'], ['silla'
 const usd = (n) => 'USD ' + Math.round(n).toLocaleString('es-AR');
 if (!D.v3) { const w = D.wlog['2026-12-12|Press banca']; if (w && w.kg === '55' && w.reps === '8') delete D.wlog['2026-12-12|Press banca']; D.bancaBase = { kg: 50, reps: 8 }; D.v3 = 1; }
 const sylDone = (c) => D.log.some(x => x.l === c && !x.p);
-function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
-save();
+function save() { D.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { sbPush(); } catch (e) {} }
+try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 const UI = { tab: 'inicio', view: keyOf(todayD()), fisOff: 0, utm: 'hoy', anim: true, t0: Date.now(), bars: {} };
@@ -280,6 +280,7 @@ function vInicio(C) {
     + '<div class="h red" style="font-size:25px;font-weight:700;line-height:1.1;margin-top:2px">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div>'
     + '<div class="h red" id="clock" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.9">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</div></div></div>';
   h += '<div class="card" style="padding:0;overflow:hidden;gap:0"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0"><span class="lbl">Vos y tus metas · en vivo</span><span class="m" style="font-size:10px;color:#FF7A1A">' + fmtN(C.doneN) + '/' + C.TASKS.length + ' acciones hoy</span></div><canvas id="map" aria-label="Mapa de las 10 metas conectadas con las acciones del día"></canvas><div class="m" style="font-size:10px;color:#8f8f8f;padding:0 16px 14px">La célula sos vos y se llena de naranja con Foco. Cada línea se llena del color de su área hacia la meta: verde Dinero, rojo Físico, celeste Aviación.</div></div>';
+  if (!sbKey()) h += '<div class="card" style="border-color:#22C55E;gap:8px"><span class="h" style="font-size:17px;font-weight:700;color:#22C55E">Conectar con tu nube privada</span><span style="font-size:13px;color:#D4D4D4;line-height:1.45">Pegá tu código de sincronización (te lo pasó Claude). Se hace una sola vez.</span>' + (SB.st === 'llave' ? '<span class="m" style="font-size:11px;color:#FF3B30">Ese código no funciona. Revisalo.</span>' : '') + '<div style="display:flex;gap:8px"><input id="sbk" placeholder="Código" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn" data-a="sblink" style="background:#22C55E">Conectar</button></div></div>';
   if (!C.isToday) h += '<button data-a="today" class="m" style="min-height:44px;border:1px solid #FF6A00;background:rgba(255,106,0,.1);color:#FF7A1A;border-radius:10px;font-size:12px;font-weight:700">Editando el ' + C.VD.getDate() + '/' + (C.VD.getMonth() + 1) + ' · tocá para volver a hoy</button>';
   h += '<div class="card" style="gap:12px"><div style="display:flex;align-items:center;gap:14px">'
     + '<div style="width:58px;height:58px;flex:none;border-radius:50%;border:2px solid #FF6A00;display:flex;align-items:center;justify-content:center;animation:glow 2.4s infinite"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + DEGS[C.st] + 'deg);transition:transform 1.2s"><g style="transform-box:fill-box;transform-origin:center;animation:wob 2.2s ease-in-out infinite"><path d="M12 2l7 10h-4.5v10h-5V12H5z" fill="#FF6A00"/></g></svg></div>'
@@ -553,6 +554,7 @@ const A = {
   amin: (v) => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.avia = true; r.avia_min = +v; r.avia_no = false; UI.aviaAsk = false; save(); render(); },
   aminx: () => { const v = parseInt(document.getElementById('aminx').value); if (v > 0) A.amin(v); },
   aminno: () => { UI.aviaAsk = false; render(); },
+  sblink: () => sbLink(),
   fis: (v) => { UI.fisOff = +v; render(); },
   utm: (v) => { UI.utm = v; render(); },
   addlog: () => {
@@ -641,6 +643,34 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) lock(); });
 lock();
+
+// ---------- nube privada (Supabase): guarda todo y trae Impultienda/Utmify ----------
+const SB = { url: 'https://byhqihcutiqemblrzfrg.supabase.co/rest/v1/rpc/', pk: 'sb_publishable_cJRqPeXURKlDArpecwxdtQ_ydtvYsdi', kk: 'panel-felipe-key', t: null, st: '' };
+const sbKey = () => localStorage.getItem(SB.kk) || '';
+async function sbCall(fn, body) { const r = await fetch(SB.url + fn, { method: 'POST', headers: { apikey: SB.pk, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: sbKey() }, body || {})) }); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function sbPull() {
+  if (!sbKey()) return;
+  try {
+    const r = await sbCall('panel_get');
+    if (r.sync) D.sync = r.sync;
+    if (r.app && (r.app.savedAt || 0) > (D.savedAt || 0)) { const s = D.sync; D = r.app; D.sync = s; }
+    localStorage.setItem(KEY, JSON.stringify(D)); SB.st = 'ok'; render();
+    if (!r.app || (D.savedAt || 0) > (r.app.savedAt || 0)) sbPush();
+  } catch (e) { SB.st = e.message === '400' ? 'llave' : 'sin red'; }
+}
+function sbPush() {
+  if (!sbKey()) return; clearTimeout(SB.t);
+  SB.t = setTimeout(async () => { try { const d = Object.assign({}, D); delete d.sync; await sbCall('panel_put', { slot: 'app', d }); SB.st = 'ok'; } catch (e) { SB.st = 'pendiente'; } }, 1200);
+}
+async function sbLink() {
+  const el = document.getElementById('sbk'); const k = (el && el.value || '').trim(); if (!k) return;
+  localStorage.setItem(SB.kk, k);
+  try { await sbCall('panel_get'); SB.st = 'ok'; D.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(D)); await sbPull(); sbPush(); render(); }
+  catch (e) { localStorage.removeItem(SB.kk); SB.st = 'llave'; render(); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sbPull(); });
+if (location.hash.startsWith('#k=')) { localStorage.setItem(SB.kk, decodeURIComponent(location.hash.slice(3))); history.replaceState(null, '', location.pathname + location.search); }
+sbPull();
 
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }); let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
