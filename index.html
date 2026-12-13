@@ -307,10 +307,8 @@ function vInicio(C) {
   const pesoA = pesoActual(), ep = epley();
   let h = '';
   const now = new Date();
-  h += '<div style="display:flex;align-items:center;gap:12px"><img src="img/pulpo.png" alt="" style="width:58px;height:44px;object-fit:contain;animation:float 3.2s ease-in-out infinite">'
-    + '<div style="flex:1;min-width:0"><div class="m" style="font-size:11px;letter-spacing:2px;color:#A3A3A3">PANEL FELIPE</div>'
-    + '<div class="h red" style="font-size:33px;font-weight:700;line-height:1.05;margin-top:2px">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div>'
-    + '<div class="h red" id="clock" style="font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.9">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</div></div></div>';
+  h += '<div style="display:flex;flex-direction:column;gap:4px"><h1 class="h" style="margin:0;font-size:min(38px,10vw);font-weight:700;letter-spacing:1px;color:#fff;line-height:1">PANEL FELIPE</h1>'
+    + '<div class="h red" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap;font-size:min(26px,calc((100vw - 48px) / ' + ((DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()]).length * 0.54 + 5).toFixed(2) + '));font-weight:700;letter-spacing:-.2px;line-height:1.1"><span>' + (DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()]).toUpperCase() + '</span><span id="clock" style="font-variant-numeric:tabular-nums">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</span></div></div>';
   // cuenta regresiva
   h += '<div class="card" style="gap:12px;border-color:#5a1410"><div class="lbl red">Tiempo para cumplir tus metas · hasta 01/05/2027</div>'
     + '<div style="display:flex;align-items:flex-end;gap:10px"><div class="h red" id="dleft" data-n="' + dLeft + '" style="font-size:64px;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums">' + dLeft + '</div>'
@@ -509,15 +507,25 @@ function mapDraw(cv, md, t, out) {
   });
   x.globalCompositeOperation = 'source-over';
   x.shadowColor = 'rgba(0,0,0,0.95)'; x.shadowBlur = 6; x.textBaseline = 'middle';
-  pts.forEach(p => {
-    const ca = Math.cos(p.a); const side = ca > 0.25 ? 'l' : ca < -0.25 ? 'r' : 'c';
-    x.textAlign = side === 'l' ? 'left' : side === 'r' ? 'right' : 'center';
+  // etiquetas: se calculan las cajas y se separan para que no se pisen
+  const LB = pts.map(p => {
+    const ca = Math.cos(p.a);
     x.font = '700 11px "Space Grotesk", sans-serif'; const w1 = x.measureText(p.name).width; x.font = '9px "JetBrains Mono", monospace'; const ww = Math.max(w1, x.measureText(p.sub).width);
+    let side = ca > 0.25 ? 'l' : ca < -0.25 ? 'r' : 'c'; if ((side === 'r' && p.x - 10 - ww < 4) || (side === 'l' && p.x + 10 + ww > W - 4)) side = 'c'; // si no entra al costado, va arriba/abajo del punto
     let tx = p.x + (side === 'l' ? 10 : side === 'r' ? -10 : 0); const up = Math.sin(p.a) < 0;
     if (side === 'r') tx = Math.max(tx, ww + 4); else if (side === 'l') tx = Math.min(tx, W - ww - 4); else tx = Math.max(ww / 2 + 4, Math.min(W - ww / 2 - 4, tx));
     const ty = side === 'c' ? p.y + (up ? -22 : 16) : p.y - 5;
-    x.font = '700 11px "Space Grotesk", sans-serif'; x.fillStyle = p.fill > 0 ? 'rgb(' + p.col + ')' : '#ffffff'; x.fillText(p.name, tx, ty);
-    x.font = '9px "JetBrains Mono", monospace'; x.fillStyle = '#9a9a9a'; x.fillText(p.sub, tx, ty + 12);
+    const x0 = side === 'l' ? tx : side === 'r' ? tx - ww : tx - ww / 2;
+    return { p, side, tx, ty, x0, x1: x0 + ww, ww };
+  });
+  for (let it = 0; it < 30; it++) { let moved = false;
+    for (let i = 0; i < LB.length; i++) for (let j = i + 1; j < LB.length; j++) { const A = LB[i], B = LB[j];
+      if (A.x0 < B.x1 + 4 && B.x0 < A.x1 + 4 && Math.abs(A.ty - B.ty) < 29) { const d = (29 - Math.abs(A.ty - B.ty)) / 2 + 0.5; const s = A.ty <= B.ty ? -1 : 1; A.ty += s * d; B.ty -= s * d; moved = true; } }
+    LB.forEach(L => { L.ty = Math.max(8, Math.min(H - 20, L.ty)); }); if (!moved) break; }
+  LB.forEach(L => {
+    x.textAlign = L.side === 'l' ? 'left' : L.side === 'r' ? 'right' : 'center';
+    x.font = '700 11px "Space Grotesk", sans-serif'; x.fillStyle = L.p.fill > 0 ? 'rgb(' + L.p.col + ')' : '#ffffff'; x.fillText(L.p.name, L.tx, L.ty);
+    x.font = '9px "JetBrains Mono", monospace'; x.fillStyle = '#9a9a9a'; x.fillText(L.p.sub, L.tx, L.ty + 12);
   });
   x.shadowBlur = 0;
   if (out) out.hubScreen = pts.map(p => ({ id: p.hub, x: p.x, y: p.y }));
@@ -538,7 +546,7 @@ function metas(C) {
     { name: 'Viaje a EE.UU.', sub: 'Miami 2027', hub: 'dinero', list: 'Viaje a Miami 2027', how: 'Se tilda cuando lo hacés', p: D.checks.viaje ? 100 : 0, acts: din, extra: '<div class="chips">' + tick('viaje', D.checks.viaje ? '✓ Viaje hecho' : '○ Tildar cuando viaje') + '</div>' },
     { name: 'Setup comprado', sub: setN + '/' + SETUP.length + ' comprado', hub: 'dinero', list: 'Setup completo comprado', how: setN + ' de ' + SETUP.length + ' cosas compradas', p: setN / SETUP.length * 100, acts: din, extra: '<div class="chips" style="gap:5px">' + SETUP.map(s => tick('setup.' + s[0], (D.checks.setup[s[0]] ? '✓ ' : '○ ') + s[1], D.checks.setup[s[0]])).join('') + '</div>' },
     { name: 'Depto propio', sub: 'con 70K holdeado', hub: 'dinero', list: 'Depto propio', how: 'Se hace con USD 70K de profit holdeado (Utmify). Holdeado: ' + usd(Math.max(0, S.holdUsd || 0)) + ' de 70.000', p: D.checks.depto ? 100 : Math.max(0, S.holdUsd || 0) / 700, acts: din, extra: '<div class="chips">' + tick('depto', D.checks.depto ? '✓ Ya vivo solo' : '○ Tildar cuando te mudes') + '</div>' },
-    { name: '208 GT negro', sub: 'auto · 100K holdeado', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', how: 'Se compra con USD 100K holdeados. Holdeado: ' + usd(S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) + ' (desde el 13/12, suma la ganancia de Utmify)', p: Math.max(0, S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) / 1000, acts: din },
+    { name: '208 GT negro', sub: '(solo con 100K holdeado)', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', how: 'Se compra con USD 100K holdeados. Holdeado: ' + usd(S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) + ' (desde el 13/12, suma la ganancia de Utmify)', p: Math.max(0, S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) / 1000, acts: din },
     { name: '75 kg', sub: pesoA + ' kg hoy', hub: 'fisico', list: 'Pesar 75 kg', how: 'Peso: ' + pesoA + ' kg → 75 kg (arrancaste en 73 el 13/12)', p: Math.max(0, (pesoA - 73) / 2 * 100), acts: ['desayuno', 'almuerzo', 'merienda', 'cena', 'sueno'] },
     { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: Math.max(0, (ep - 63) / 37 * 100), acts: ['gym'] },
     { name: 'Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', hub: 'aviacion', list: 'Licencia de piloto privado', how: sd + ' de ' + SYL.length + ' lecciones del syllabus', p: sd / SYL.length * 100, acts: ['avia'] },
