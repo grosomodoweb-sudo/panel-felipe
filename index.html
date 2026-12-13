@@ -591,7 +591,17 @@ const A = {
   exp: () => { const b = new Blob([JSON.stringify(D, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'panel-felipe-' + keyOf(todayD()) + '.json'; document.body.appendChild(a); a.click(); a.remove(); },
   imp: () => document.getElementById('imp').click()
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) f(b.dataset.v); });
+// ---------- sonidos premium (sintetizados, sin archivos) ----------
+const SND = { ctx: null };
+function sndCtx() { if (!SND.ctx) { const AC_ = window.AudioContext || window.webkitAudioContext; if (!AC_) return null; SND.ctx = new AC_(); } if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx; }
+function sndTick() { const a = sndCtx(); if (!a) return; const t = a.currentTime; const out = a.createGain(); out.gain.value = 0.5; out.connect(a.destination);
+  const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(820, t + 0.035); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(g).connect(out); o.start(t); o.stop(t + 0.07);
+  const n = a.createBuffer(1, Math.round(a.sampleRate * 0.012), a.sampleRate); const d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = a.createBufferSource(); s.buffer = n; const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const g2 = a.createGain(); g2.gain.value = 0.12; s.connect(hp).connect(g2).connect(out); s.start(t); }
+function sndDone() { const a = sndCtx(); if (!a) return; const t = a.currentTime + 0.02; const out = a.createGain(); out.gain.value = 0.35; out.connect(a.destination);
+  [[1318.5, 0], [1975.5, 0.09], [2637, 0.18]].forEach(([f, dt], i) => { [1, 2.01].forEach((m, j) => { const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.value = f * m; const st = t + dt; const v = (j ? 0.05 : 0.22) * (i === 2 ? 0.7 : 1); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(v, st + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.7); o.connect(g).connect(out); o.start(st); o.stop(st + 0.75); }); }); }
+const doneScore = () => { let n = D.log.length; [UI.view, keyOf(todayD())].forEach(k => { const r = D.days[k] || {}; for (const x in r) if (r[x] === true || (x === 'tests' && +r[x] > 0)) n += x === 'tests' ? +r[x] : 1; }); for (const x in D.checks.setup) if (D.checks.setup[x]) n++; if (D.checks.viaje) n++; if (D.checks.depto) n++; return n; };
+document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('button,summary,.mrow,select'); if (b && !b.disabled) { try { sndTick(); } catch (er) {} } }, { passive: true });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (!f) return; const s0 = doneScore(); f(b.dataset.v); if (doneScore() > s0) { try { sndDone(); } catch (er) {} } });
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.c === 'hrs') { D.hrs = el.value; save(); }
@@ -659,7 +669,7 @@ function lock() {
   if (!el) { el = document.createElement('div'); el.id = 'lock'; el.style.cssText = 'position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;padding:24px'; document.body.appendChild(el); }
   lockDraw(); const cfg = lockCfg(); if (cfg && cfg.cred) setTimeout(faceId, 300);
 }
-function unlock() { LOCK.open = true; const el = document.getElementById('lock'); if (el) el.remove(); }
+function unlock() { try { sndDone(); } catch (er) {} LOCK.open = true; const el = document.getElementById('lock'); if (el) el.remove(); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-l]'); if (!b) return;
   const k = b.dataset.l;
