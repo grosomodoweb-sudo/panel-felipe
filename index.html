@@ -648,10 +648,15 @@ lock();
 const SB = { url: 'https://byhqihcutiqemblrzfrg.supabase.co/rest/v1/rpc/', pk: 'sb_publishable_cJRqPeXURKlDArpecwxdtQ_ydtvYsdi', kk: 'panel-felipe-key', t: null, st: '' };
 const sbKey = () => localStorage.getItem(SB.kk) || '';
 async function sbCall(fn, body) { const r = await fetch(SB.url + fn, { method: 'POST', headers: { apikey: SB.pk, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: sbKey() }, body || {})) }); if (!r.ok) throw new Error(r.status); return r.json(); }
+// cifrado de punta a punta: la nube solo guarda texto ilegible
+const b64e = (u8) => btoa(String.fromCharCode(...u8));
+async function encKey() { if (SB.ek) return SB.ek; const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('panel-felipe-enc|' + sbKey())); SB.ek = await crypto.subtle.importKey('raw', d, 'AES-GCM', false, ['encrypt', 'decrypt']); return SB.ek; }
+async function seal(obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await encKey(), new TextEncoder().encode(JSON.stringify(obj)))); let s = ''; for (let i = 0; i < ct.length; i += 8192) s += String.fromCharCode(...ct.subarray(i, i + 8192)); return { enc: 1, iv: b64e(iv), ct: btoa(s) }; }
+async function unseal(o) { if (!o || !o.enc) return o; const ct = Uint8Array.from(atob(o.ct), c => c.charCodeAt(0)); const iv = Uint8Array.from(atob(o.iv), c => c.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await encKey(), ct))); }
 async function sbPull() {
   if (!sbKey()) return;
   try {
-    const r = await sbCall('panel_get');
+    const r = await sbCall('panel_get'); r.app = await unseal(r.app); r.sync = await unseal(r.sync);
     if (r.sync) D.sync = r.sync;
     if (r.app && (r.app.savedAt || 0) > (D.savedAt || 0)) { const s = D.sync; D = r.app; D.sync = s; }
     localStorage.setItem(KEY, JSON.stringify(D)); SB.st = 'ok'; render();
@@ -660,11 +665,11 @@ async function sbPull() {
 }
 function sbPush() {
   if (!sbKey()) return; clearTimeout(SB.t);
-  SB.t = setTimeout(async () => { try { const d = Object.assign({}, D); delete d.sync; await sbCall('panel_put', { slot: 'app', d }); SB.st = 'ok'; } catch (e) { SB.st = 'pendiente'; } }, 1200);
+  SB.t = setTimeout(async () => { try { const d = Object.assign({}, D); delete d.sync; await sbCall('panel_put', { slot: 'app', d: await seal(d) }); SB.st = 'ok'; } catch (e) { SB.st = 'pendiente'; } }, 1200);
 }
 async function sbLink() {
   const el = document.getElementById('sbk'); const k = (el && el.value || '').trim(); if (!k) return;
-  localStorage.setItem(SB.kk, k);
+  localStorage.setItem(SB.kk, k); SB.ek = null;
   try { await sbCall('panel_get'); SB.st = 'ok'; D.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(D)); await sbPull(); sbPush(); render(); }
   catch (e) { localStorage.removeItem(SB.kk); SB.st = 'llave'; render(); }
 }
