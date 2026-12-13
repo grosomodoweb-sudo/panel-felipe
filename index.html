@@ -24,6 +24,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text}
 .card.goal .gname{color:rgb(var(--c,255,106,0))}
 .fill:not(.w){background:rgb(var(--c,255,106,0))}
 .tseg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tseg .seg button{min-width:46px;min-height:40px;font-size:15px}.tseg .seg button.on{background:rgb(var(--c,255,106,0));color:#000}
+.lk{width:72px;height:72px;border-radius:50%;border:1px solid #2a2a2a;background:#0d0d0d;font-size:26px;font-family:'Space Grotesk',sans-serif;font-weight:600}.lk:active{background:#FF6A00;color:#000}
 .mini{min-height:44px;border-radius:999px;border:1px dashed #444;background:none;color:#bdbdbd;font-size:11.5px;padding:0 13px;font-family:'JetBrains Mono',monospace}
 .red{color:#FF3B30}
 #map{display:block;width:100%;max-width:100%;min-width:0;height:460px;touch-action:manipulation}
@@ -566,6 +567,75 @@ document.addEventListener('change', (e) => {
 });
 UI.lastToday = keyOf(todayD());
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; const tk = keyOf(todayD()); if (UI.view === UI.lastToday || UI.view > tk) UI.view = tk; UI.lastToday = tk; render(); });
+// ---------- candado: Face ID + PIN (todo queda en este celular) ----------
+const LK = 'panel-felipe-lock';
+const LOCK = { on: location.protocol === 'https:', open: false, pin: '', step: '', first: '' };
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+async function hashPin(pin, salt) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return b64(d); }
+function lockCfg() { try { return JSON.parse(localStorage.getItem(LK)); } catch (e) { return null; } }
+function lockDraw(msg) {
+  const el = document.getElementById('lock'); if (!el) return; const cfg = lockCfg();
+  const title = !cfg ? (LOCK.step === 'confirm' ? 'Repetí la contraseña' : 'Creá tu contraseña de 6 números') : 'Ingresá tu contraseña';
+  const dots = Array.from({ length: 6 }, (_, i) => '<span style="width:14px;height:14px;border-radius:50%;border:2px solid #FF6A00;background:' + (i < LOCK.pin.length ? '#FF6A00' : 'transparent') + '"></span>').join('');
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'fid', '0', 'del'].map(k => k === 'fid' ? (cfg && cfg.cred ? '<button class="lk" data-l="fid" aria-label="Face ID" style="font-size:13px;color:#FF7A1A">Face ID</button>' : '<span></span>') : '<button class="lk" data-l="' + k + '"' + (k === 'del' ? ' aria-label="Borrar" style="font-size:20px"' : '') + '>' + (k === 'del' ? '⌫' : k) + '</button>').join('');
+  el.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:320px"><img src="img/pulpo.png" alt="" style="width:90px;height:66px;object-fit:contain;animation:float 3.2s ease-in-out infinite"><div class="h" style="font-size:24px;font-weight:700">Panel Felipe</div><div class="m" style="font-size:12px;color:#bdbdbd">' + title + '</div><div style="display:flex;gap:12px">' + dots + '</div><div class="m" style="min-height:16px;font-size:11px;color:#FF3B30">' + (msg || '') + '</div><div style="display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center">' + keys + '</div></div>';
+}
+async function lockKey(k) {
+  const cfg = lockCfg();
+  if (k === 'fid') return faceId();
+  if (k === 'del') { LOCK.pin = LOCK.pin.slice(0, -1); return lockDraw(); }
+  if (LOCK.pin.length >= 6) return; LOCK.pin += k; lockDraw();
+  if (LOCK.pin.length < 6) return;
+  const pin = LOCK.pin; LOCK.pin = '';
+  if (!cfg) {
+    if (LOCK.step !== 'confirm') { LOCK.first = pin; LOCK.step = 'confirm'; return lockDraw(); }
+    if (pin !== LOCK.first) { LOCK.step = ''; return lockDraw('No coinciden. Probá de nuevo.'); }
+    const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    localStorage.setItem(LK, JSON.stringify({ salt, h: await hashPin(pin, salt) }));
+    LOCK.step = ''; unlock(); return;
+  }
+  if (await hashPin(pin, cfg.salt) === cfg.h) unlock(); else lockDraw('Contraseña incorrecta');
+}
+async function offerFaceId() {
+  const cfg = lockCfg(); if (!cfg || cfg.cred || cfg.noFid || !window.PublicKeyCredential) return;
+  const m = document.createElement('div'); m.id = 'fidask';
+  m.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:24px';
+  m.innerHTML = '<div class="card" style="max-width:340px;border-color:#FF6A00;gap:14px"><div class="h" style="font-size:20px;font-weight:700">¿Activar Face ID?</div><div style="font-size:14px;color:#D4D4D4;line-height:1.5">Así entrás con tu cara. El PIN queda de respaldo.</div><button class="btn" data-l="fidon">Activar Face ID</button><button class="mini" data-l="fidno" style="border-style:solid">Ahora no</button></div>';
+  document.body.appendChild(m);
+}
+async function fidCreate() {
+  const cfg = lockCfg();
+  try {
+    const cred = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Panel Felipe', id: location.hostname }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Panel Felipe', displayName: 'Panel Felipe' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000 } });
+    cfg.cred = b64(cred.rawId); localStorage.setItem(LK, JSON.stringify(cfg));
+  } catch (e) {}
+  const m = document.getElementById('fidask'); if (m) m.remove();
+}
+async function faceId() {
+  const cfg = lockCfg(); if (!cfg || !cfg.cred) return;
+  try {
+    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: unb64(cfg.cred) }], userVerification: 'required', rpId: location.hostname, timeout: 60000 } });
+    unlock();
+  } catch (e) { lockDraw('Usá tu PIN'); }
+}
+function lock() {
+  if (!LOCK.on) return; LOCK.open = false; LOCK.pin = '';
+  let el = document.getElementById('lock');
+  if (!el) { el = document.createElement('div'); el.id = 'lock'; el.style.cssText = 'position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;padding:24px'; document.body.appendChild(el); }
+  lockDraw(); const cfg = lockCfg(); if (cfg && cfg.cred) setTimeout(faceId, 300);
+}
+function unlock() { LOCK.open = true; const el = document.getElementById('lock'); if (el) el.remove(); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-l]'); if (!b) return;
+  const k = b.dataset.l;
+  if (k === 'fidon') return fidCreate();
+  if (k === 'fidno') { const cfg = lockCfg(); cfg.noFid = 1; localStorage.setItem(LK, JSON.stringify(cfg)); const m = document.getElementById('fidask'); if (m) m.remove(); return; }
+  lockKey(k);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) lock(); });
+lock();
+
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }); let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
 </script>
