@@ -187,6 +187,7 @@ if (!D.checks) D.checks = { setup: {}, viaje: false, depto: false };
 if (!D.hold) D.hold = { desde: '2026-12-13', usd: 0 };
 const SETUP = [['mac', 'MacBook Pro 16'], ['monitor', 'Monitor curvo'], ['silla', 'Silla'], ['escritorio', 'Escritorio'], ['watch', 'Apple Watch Ultra'], ['osmo', 'DJI Osmo Pocket'], ['ropa', 'Ropa']];
 const usd = (n) => 'USD ' + Math.round(n).toLocaleString('es-AR');
+if (!D.v3) { const w = D.wlog['2026-12-12|Press banca']; if (w && w.kg === '55' && w.reps === '8') delete D.wlog['2026-12-12|Press banca']; D.bancaBase = { kg: 50, reps: 8 }; D.v3 = 1; }
 const sylDone = (c) => D.log.some(x => x.l === c && !x.p);
 function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
 save();
@@ -220,7 +221,7 @@ function stats(from, to) {
 const level = (x, tr) => x === null ? 4 : (x < 0.4 || tr <= -0.3) ? 3 : x >= 0.8 ? 0 : x >= 0.6 ? 1 : 2;
 const pc = (x) => x === null || x === undefined ? '—' : Math.round(x * 100) + '%';
 function testsWeek(ref) { const dow = ref.getDay(); const mon = addD(ref, -((dow + 6) % 7)); let n = 0; for (let d = mon; d <= ref; d = addD(d, 1)) { const r = recOf(keyOf(d)); n += tv(r, 'tests') * 2; } return n; }
-function epley() { let b = 0; Object.keys(D.wlog).forEach(k => { if (k.split('|')[1] !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > b) b = v; }); return Math.round(b); }
+function epley() { let b = D.bancaBase ? D.bancaBase.kg * (1 + D.bancaBase.reps / 30) : 0; Object.keys(D.wlog).forEach(k => { if (k.split('|')[1] !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > b) b = v; }); return Math.round(b); }
 function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).sort(); return ks.length ? parseFloat(D.peso[ks[ks.length - 1]]) : 63; }
 
 function calc() {
@@ -354,7 +355,7 @@ function vFisico(C) {
   let h = head('img/fisico.png', 'Físico', DIAS[sdow] + ' ' + sel.getDate() + ' de ' + MESES[sel.getMonth()], 'filter:brightness(0) invert(1)');
   h += '<div style="display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none">' + Array.from({ length: 7 }, (_, q) => { const d = addD(T, q); return '<button class="wk' + (q === UI.fisOff ? ' on' : '') + '" data-a="fis" data-v="' + q + '"><span class="m" style="font-size:10px">' + (q ? DIAC[d.getDay()] : 'HOY') + '</span><span class="h" style="font-size:18px;font-weight:700">' + d.getDate() + '</span></button>'; }).join('') + '</div>';
   h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="card" style="padding:14px;gap:6px"><label class="lbl" for="peso">Peso en ayunas (kg)</label><input id="peso" type="number" inputmode="decimal" step="0.1" data-c="peso" value="' + esc(D.peso[keyOf(T)] || '') + '" placeholder="' + pesoActual() + '" style="font-size:22px"><span class="m" style="font-size:10px;color:#8f8f8f">Meta 75 · +0,55/sem</span></div>'
-    + '<div class="card" style="padding:14px;gap:4px;border-color:#FF6A00"><span class="lbl">Banca máx. est.</span><span class="h" style="font-size:34px;font-weight:700;color:#FF6A00">' + epley() + ' kg</span><span class="m" style="font-size:10px;color:#8f8f8f">Meta 100×5 ≈ 117</span></div></div>';
+    + '<div class="card" style="padding:14px;gap:4px;border-color:#FF6A00"><span class="lbl">Banca máx. est.</span><span class="h" style="font-size:34px;font-weight:700;color:#FF6A00">' + epley() + ' kg</span><span class="m" style="font-size:10px;color:#8f8f8f">Récord: 50 kg × 8 · meta 100 kg</span></div></div>';
   h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h" style="font-size:18px;font-weight:700">' + (rest ? 'Descanso' : ROUT[sdow][0]) + '</span><span class="m" style="font-size:10.5px;color:#9a9a9a">' + (rest ? DIAS[sdow] : ROUT[sdow][1].length + ' ejercicios') + '</span></div>';
   if (rest) h += '<div class="m" style="font-size:12px;color:#bdbdbd;line-height:1.5">Día de descanso. Tocá otro día arriba para ver y cargar su rutina.</div>';
   else ROUT[sdow][1].forEach(([n, sr]) => {
@@ -491,7 +492,7 @@ function metas(C) {
     { name: 'Depto propio', sub: 'vivir solo', hub: 'dinero', list: 'Depto propio', how: 'Se tilda cuando te mudás', p: D.checks.depto ? 100 : 0, acts: din, extra: '<div class="chips">' + tick('depto', D.checks.depto ? '✓ Ya vivo solo' : '○ Tildar cuando te mudes') + '</div>' },
     { name: '208 GT negro', sub: 'auto · 100K holdeado', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', how: 'Se compra con USD 100K holdeados. Holdeado: ' + usd(D.hold.usd) + ' (desde el 13/12, suma la ganancia de Utmify)', p: D.hold.usd / 1000, acts: din },
     { name: '75 kg', sub: pesoA + ' kg hoy', hub: 'fisico', list: 'Pesar 75 kg', how: 'Peso: ' + pesoA + ' kg → 75 kg', p: (pesoA - 63) / 12 * 100, acts: ['desayuno', 'almuerzo', 'merienda', 'cena', 'sueno'] },
-    { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: ep ? Math.max(0, (ep - 55) / 45 * 100) : 0, acts: ['gym'] },
+    { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: Math.max(0, (ep - 63) / 37 * 100), acts: ['gym'] },
     { name: 'Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', hub: 'aviacion', list: 'Licencia de piloto privado', how: sd + ' de ' + SYL.length + ' lecciones del syllabus', p: sd / SYL.length * 100, acts: ['avia'] },
     { name: 'Marca 10K IG', sub: 'consecuencia', hub: 'todo', list: 'Marca personal 10K en IG', how: 'Llega como consecuencia de las otras metas', p: null, acts: ['wake', 'redes'], cons: true }
   ];
