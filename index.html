@@ -221,6 +221,7 @@ function stats(from, to) {
 }
 const level = (x, tr) => x === null ? 4 : (x < 0.4 || tr <= -0.3) ? 3 : x >= 0.8 ? 0 : x >= 0.6 ? 1 : 2;
 const pc = (x) => x === null || x === undefined ? '—' : Math.round(x * 100) + '%';
+function minsWeek(ref) { let n = 0; for (let i = 0; i < 7; i++) { const r = D.days[keyOf(addD(ref, -i))]; if (r && r.avia) n += +r.avia_min || 0; } return n; }
 function testsWeek(ref) { const dow = ref.getDay(); const mon = addD(ref, -((dow + 6) % 7)); let n = 0; for (let d = mon; d <= ref; d = addD(d, 1)) { const r = recOf(keyOf(d)); n += tv(r, 'tests') * 2; } return n; }
 function epley() { let b = D.bancaBase ? D.bancaBase.kg * (1 + D.bancaBase.reps / 30) : 0; Object.keys(D.wlog).forEach(k => { if (k.split('|')[1] !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > b) b = v; }); return Math.round(b); }
 function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).sort(); return ks.length ? parseFloat(D.peso[ks[ks.length - 1]]) : 63; }
@@ -238,7 +239,7 @@ function calc() {
   const detail = {
     dinero: 'Ritmo: ' + (c7('tests').d * 2) + ' de 10 tests/semana · esta semana ' + tw,
     fisico: 'Gym ' + c7('gym').d + '/' + c7('gym').t + ' · comidas ' + pc(meals7.t ? meals7.d / meals7.t : null) + ' (7 días)',
-    aviacion: 'Estudio: ' + c7('avia').d + ' de ' + c7('avia').t + ' días que tocaba (7 días)',
+    aviacion: 'Estudio: ' + c7('avia').d + ' de ' + c7('avia').t + ' días que tocaba · ' + minsWeek(T) + ' min en 7 días',
     foco: '5:30 ' + c7('wake').d + '/' + c7('wake').t + ' · sueño ' + c7('sueno').d + '/' + c7('sueno').t + ' · redes ' + c7('redes').d + '/' + c7('redes').t
   };
   const blocks = GOALS.map(G => {
@@ -263,6 +264,7 @@ const bar = (id, p, white) => { const w = Math.max(2, Math.min(100, Math.round(p
 function taskBtn(t, C, small) {
   const st = small ? ' style="min-height:34px;font-size:10.5px;padding:0 10px;--c:' + AC[t.goal] + '"' : ' style="--c:' + AC[t.goal] + '"';
   if (t.id === 'tests') { const n = Math.round(tv(C.done, 'tests') * 2); if (small) return '<button class="chip' + (n ? ' on' : '') + '"' + st + ' data-a="testc">' + (n === 2 ? '✓ ' : '○ ') + 'Testeos ' + n + '/2</button>'; return '<div class="tseg" style="--c:' + AC.dinero + '"><span class="m" style="font-size:12px;font-weight:700;color:#e5e5e5">Testeos preparados hoy</span><div class="seg">' + [0, 1, 2].map(v => '<button data-a="tests" data-v="' + v + '" class="' + (n === v ? 'on' : '') + '">' + v + '</button>').join('') + '</div></div>'; }
+  if (t.id === 'avia') { const mins = C.done.avia_min; if (C.done.avia) return '<button class="chip on"' + st + ' data-a="tog" data-v="avia">✓ Estudié' + (mins ? ' ' + mins + ' min' : '') + '</button>'; if (UI.aviaAsk && !small) return '<div style="display:flex;flex-direction:column;gap:8px;width:100%;--c:' + AC.aviacion + '"><span class="m" style="font-size:12px;font-weight:700;color:#7dd3fc">¿Cuántos minutos estudiaste?</span><div class="chips">' + [20, 30, 40, 60, 90, 120].map(m => '<button class="chip"' + st + ' data-a="amin" data-v="' + m + '">' + m + '</button>').join('') + '</div><div style="display:flex;gap:8px"><input id="aminx" type="number" inputmode="numeric" placeholder="Otro" style="height:40px;max-width:110px"><button class="chip"' + st + ' data-a="aminx">Guardar</button><button class="mini" data-a="aminno">Cancelar</button></div></div>'; }
   const on = tv(C.done, t.id) >= 1; return '<button class="chip' + (on ? ' on' : '') + '"' + st + ' data-a="tog" data-v="' + t.id + '">' + (on ? '✓ ' : '○ ') + esc(t.chip) + '</button>';
 }
 const box = (on) => '<span class="box' + (on ? ' on' : '') + '">✓</span>';
@@ -539,7 +541,7 @@ setInterval(tick, 1000);
 
 const A = {
   tab: (v) => { UI.tab = v; UI.anim = true; if (v === 'fisico') UI.fisOff = 0; render(); window.scrollTo(0, 0); },
-  tog: (id) => { const r = D.days[UI.view] = D.days[UI.view] || {}; r[id] = !r[id]; save(); render(); },
+  tog: (id) => { if (id === 'avia' && !(D.days[UI.view] || {}).avia) { UI.aviaAsk = true; render(); const q = document.querySelector('[data-a=amin]'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } if (id === 'avia') { const r = D.days[UI.view]; r.avia = false; delete r.avia_min; save(); return render(); } const r = D.days[UI.view] = D.days[UI.view] || {}; r[id] = !r[id]; save(); render(); },
   togT: (id) => { const k = keyOf(todayD()); const r = D.days[k] = D.days[k] || {}; r[id] = !r[id]; save(); render(); },
   cal: (k) => { UI.view = k; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   today: () => { UI.view = keyOf(todayD()); render(); },
@@ -547,6 +549,9 @@ const A = {
   testc: () => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.tests = (Math.round(tv(r, 'tests') * 2) + 1) % 3; save(); render(); },
   aviano: () => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.avia_no = !r.avia_no; if (r.avia_no) r.avia = false; save(); render(); },
   chk: (v) => { const [a, b] = v.split('.'); if (b) D.checks[a][b] = !D.checks[a][b]; else D.checks[a] = !D.checks[a]; save(); render(); },
+  amin: (v) => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.avia = true; r.avia_min = +v; r.avia_no = false; UI.aviaAsk = false; save(); render(); },
+  aminx: () => { const v = parseInt(document.getElementById('aminx').value); if (v > 0) A.amin(v); },
+  aminno: () => { UI.aviaAsk = false; render(); },
   fis: (v) => { UI.fisOff = +v; render(); },
   utm: (v) => { UI.utm = v; render(); },
   addlog: () => {
