@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Panel Felipe</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,14 +16,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
+html{overflow-x:hidden}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+.card.goal{border:1.5px solid #FF6A00;background:linear-gradient(180deg,rgba(255,106,0,.13),rgba(255,106,0,.04));box-shadow:0 0 22px rgba(255,106,0,.12)}
+.card.goal .gname{color:#FF7A1A}
+.red{color:#FF3B30}
+#map{display:block;width:100%;max-width:100%;min-width:0;height:430px;touch-action:manipulation}
+#main>*{min-width:0;max-width:100%}
+.syl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #161616}
+.syl .cd{flex:none;width:58px;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700}
+.syl .st{flex:none;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.syl .st.ok{background:#22C55E;color:#000}.syl .st.nx{border:2px solid #FF6A00;color:#FF6A00;animation:blink 1.6s infinite}.syl .st.no{border:1.5px solid #333}
 body{background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:24px 24px;background-attachment:fixed}
 button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit}
 input,select{font-family:inherit;color:#fff;background:#141414;border:1px solid #2a2a2a;border-radius:10px;height:44px;padding:0 12px;font-size:16px;min-width:0;width:100%}
 input:focus,select:focus{outline:none;border-color:#FF6A00}
 .h{font-family:'Space Grotesk',sans-serif}
 .m{font-family:'JetBrains Mono',monospace}
-#main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 100px);display:flex;flex-direction:column;gap:14px}
+#main{min-height:100vh;min-height:100dvh;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 100px);display:flex;flex-direction:column;gap:14px}
 .card{background:#070707;border:1px solid #1a1a1a;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:1.5px;color:#9a9a9a;text-transform:uppercase}
 .track{height:8px;background:#1c1c1c;border-radius:4px;overflow:hidden}
@@ -60,7 +72,7 @@ nav button.on{color:#FF6A00}
 .seg{display:flex;background:#141414;border:1px solid #262626;border-radius:10px;padding:3px}
 .seg button{min-height:36px;min-width:56px;border:none;border-radius:8px;font-size:13px;font-weight:700;background:transparent;color:#bdbdbd}
 .seg button.on{background:#FF6A00;color:#000}
-@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes up{from{opacity:0}to{opacity:1}}
 @keyframes shim{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.14) translateX(-4%)}}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
@@ -73,7 +85,7 @@ nav button.on{color:#FF6A00}
 <main id="main"></main>
 <nav id="nav">
 <button data-a="tab" data-v="inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Inicio</button>
-<button data-a="tab" data-v="aviacion"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M3 10h18M8 20h8"/></svg>Aviación</button>
+<button data-a="tab" data-v="aviacion"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Aviación</button>
 <button data-a="tab" data-v="negocio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Negocio</button>
 <button data-a="tab" data-v="fisico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg>Físico</button>
 <button data-a="tab" data-v="personal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Personal</button>
@@ -136,6 +148,36 @@ if (!D) {
   D = { v: 1, start: keyOf(todayD()), days: {}, wlog: { '2026-12-12|Press banca': { series: '3', reps: '8', kg: '55' } }, peso: { [keyOf(todayD())]: '63' }, sim: 3,
     log: [{ f: '2026-12-12', t: 'Vuelo con instructor', h: '', i: '', n: 'Aterrizajes con viento cruzado: arranqué verde y terminé bien.' }] };
 }
+// ---------- aviación: syllabus Flight Center (PPA) ----------
+const SYL = [
+  ['TEO 1', 'Introducción, CRM, checklists y maniobras básicas'], ['TEO 2', 'Aerodinámica, W&B, virajes y pérdidas'], ['TEO 3', 'Motor, sistemas e instrumentos'],
+  ['TEO 4', 'Meteorología y emergencias'], ['TEO 5', 'RAAC 91, espacios aéreos y aeródromos'], ['TEO 6', 'Comunicaciones, campo corto y blando'],
+  ['TEO 7', 'Radioeléctrica: VOR, HSI, RMI, ADF'], ['TEO 8', 'Navegación aérea · antes del FL 13'],
+  ['FL 1', 'Proc. en tierra, RyN, ascensos, descensos, nivelado'], ['FL 2', 'Despegues, configuraciones, circuito, aterrizajes'],
+  ['FL 3', 'Velocidades reducidas, virajes, aproximaciones'], ['FL 4', 'Chequeo stage I · maniobras básicas'], ['FL 5', 'Cursos rectangulares, virajes alrededor de un punto'],
+  ['FL 6', 'S sobre caminos, 8 sobre y alrededor de pilones'], ['FL 7', 'Pérdidas en vuelo nivelado'], ['FL 8', 'Pérdidas en aproximación'],
+  ['FL 9', 'Pérdidas en despegue y ascenso'], ['SL 1', 'Simulador · adaptación al equipo'], ['FL 10', 'Procedimientos de emergencia'],
+  ['SL 2', 'Simulador · maniobras VOR'], ['SL 3', 'Simulador · maniobras HSI'], ['FL 11', 'Emergencias y vuelo por instrumentos'],
+  ['SL Rep', 'Simulador · repaso VOR'], ['SL 4', 'Simulador · maniobras RMI'], ['FL 12', 'Aproximaciones de precisión · vuelo solo'],
+  ['SL 5', 'Simulador · chequeo VOR, HSI, RMI'], ['FL 13', 'Virajes escarpados, espirales, vuelo lento · solo'], ['SL 6', 'Simulador · perfeccionamiento RMI'],
+  ['FL 14', 'Espirales, campo corto y blando · solo'], ['FL 15', 'Navegación · maniobras radioeléctricas'], ['FL 16', 'Navegación · maniobras radioeléctricas'],
+  ['SL 6B', 'Simulador · maniobras ADF'], ['FL 17', 'Perfeccionamiento maniobras ref. al terreno · solo'], ['SL 7', 'Simulador · maniobras ADF'],
+  ['FL 18', 'Perfeccionamiento pérdidas · solo'], ['FL 19', 'Perfeccionamiento aprox. de precisión · solo'], ['FL 20', 'Perfeccionamiento · solo fuera del circuito'],
+  ['FL 21', 'Perfeccionamiento · solo fuera del circuito'], ['FL 22', 'Perfeccionamiento todas las maniobras · solo'], ['FL 23', 'Chequeo final'], ['FL 24', 'Repaso para examen ANAC']
+];
+const SEED = [
+  ['2024-05-14', 'T', 'TEO 1'], ['2024-05-16', 'T', 'TEO 2'], ['2024-05-21', 'T', 'TEO 3'], ['2024-05-28', 'T', 'TEO 4', 1], ['2024-06-07', 'T', 'TEO 4'], ['2024-06-07', 'T', 'TEO 5'],
+  ['2024-06-20', 'T', 'TEO 6'], ['2024-06-03', 'T', 'TEO 7', 1], ['2024-10-19', 'T', 'TEO 7', 1], ['2024-10-29', 'T', 'TEO 7', 1], ['2026-09-17', 'T', 'TEO 7', 1, 'Repaso general de radioeléctrica'],
+  ['2026-09-22', 'T', 'TEO 7', 1, 'Entradas y salidas; pendiente HSI y RMI'], ['2026-09-29', 'T', 'TEO 7', 0, 'Pendiente ILS, IAC y tiempo a antena. Para TEO 8: cartas, plotter y computador'],
+  ['2024-06-02', 'V', 'FL 1', 0, '', 1], ['2024-06-11', 'V', 'FL 2', 0, '', 1], ['2024-06-26', 'V', 'FL 3', 1, '', 1], ['2024-07-17', 'V', 'FL 3', 1, '', 1], ['2024-07-28', 'V', 'FL 3', 0, '', 1],
+  ['2024-09-05', 'V', 'FL 4', 0, '', 1], ['2024-09-13', 'V', 'FL 5', 1, '', 4], ['2024-09-22', 'V', 'FL 5', 0, '', 1], ['2024-09-25', 'V', 'FL 6', 1, '', 1], ['2024-10-17', 'V', 'FL 6', 0, '', 10],
+  ['2024-11-24', 'V', 'FL 7', 1, '', 7], ['2024-12-15', 'V', 'FL 7', 1, '', 2], ['2024-12-29', 'V', 'FL 7', 0, '', 2], ['2025-03-30', 'V', 'FL 8', 1, '', 6], ['2025-04-15', 'V', 'FL 8', 0, '', 7],
+  ['2026-06-29', 'V', 'FL 9', 0, '', 2], ['2026-09-07', 'V', 'FL 10', 0, '', 6], ['2026-10-25', 'V', 'FL 11', 1, '', 1], ['', 'V', 'FL 11', 0, 'Fecha sin cargar en la planilla'], ['2026-11-21', 'V', 'FL 12', 0, '', 1],
+  ['2026-09-07', 'S', 'SL 1', 1], ['2026-10-09', 'S', 'SL 1', 1], ['2026-10-16', 'S', 'SL 1', 1], ['2026-10-24', 'S', 'SL 1'], ['2026-11-04', 'S', 'SL 2'], ['2026-11-09', 'S', 'SL Rep'],
+  ['2026-11-16', 'S', 'SL 3', 1], ['2026-11-27', 'S', 'SL 3'], ['2026-12-04', 'S', 'SL 4'], ['2026-12-06', 'S', 'SL 5']
+].map(r => ({ f: r[0], t: { T: 'Teórica', V: 'Vuelo con instructor', S: 'Simulador' }[r[1]], l: r[2], p: r[3] ? 1 : 0, n: r[4] || '', at: r[5] || '', h: '', i: '', src: 'planilla' }));
+if (!D.v || D.v < 2) { D.log = (D.log || []).filter(x => x.src !== 'planilla').concat(SEED); delete D.sim; D.hrs = D.hrs || ''; D.v = 2; }
+const sylDone = (c) => D.log.some(x => x.l === c && !x.p);
 function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
 save();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
@@ -213,10 +255,12 @@ function vInicio(C) {
   const tp = Math.round((new Date() - START) / (DEADLINE - START) * 100);
   const pesoA = pesoActual(), ep = epley();
   let h = '';
-  h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
-    + '<div style="display:flex;align-items:center;gap:10px"><img src="img/pulpo.png" alt="" style="width:46px;height:34px;object-fit:contain;animation:float 3.2s ease-in-out infinite">'
-    + '<div><div class="m" style="font-size:11px;color:#A3A3A3">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div><h1 class="h" style="margin:2px 0 0;font-size:26px;letter-spacing:-.5px">Panel Felipe</h1></div></div>'
-    + '<div style="text-align:right;border:1px solid #2a2a2a;border-radius:12px;padding:7px 11px;background:#0d0d0d"><div class="h" style="font-size:22px;font-weight:700;line-height:1;color:#FF6A00">' + C.racha + '</div><div class="m" style="font-size:9.5px;margin-top:2px;color:#A3A3A3">RACHA</div></div></div>';
+  const now = new Date();
+  h += '<div style="display:flex;align-items:center;gap:12px"><img src="img/pulpo.png" alt="" style="width:58px;height:44px;object-fit:contain;animation:float 3.2s ease-in-out infinite">'
+    + '<div style="flex:1;min-width:0"><div class="m" style="font-size:11px;letter-spacing:2px;color:#A3A3A3">PANEL FELIPE</div>'
+    + '<div class="h red" style="font-size:25px;font-weight:700;line-height:1.1;margin-top:2px">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div>'
+    + '<div class="h red" id="clock" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.9">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</div></div></div>';
+  h += '<div class="card" style="padding:0;overflow:hidden;gap:0"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0"><span class="lbl">Mapa de metas · en vivo</span><span class="m" style="font-size:10px;color:#FF7A1A">' + C.doneN + '/' + C.TASKS.length + ' acciones hoy</span></div><canvas id="map" aria-label="Mapa de las 10 metas conectadas con las acciones del día"></canvas><div class="m" style="font-size:10px;color:#8f8f8f;padding:0 16px 14px">Centro: vos. Anillo medio: las 4 áreas. Afuera: las 10 metas. Puntos chicos: acciones de hoy (se prenden al marcarlas). Tocá un área para entrar.</div></div>';
   if (!C.isToday) h += '<button data-a="today" class="m" style="min-height:44px;border:1px solid #FF6A00;background:rgba(255,106,0,.1);color:#FF7A1A;border-radius:10px;font-size:12px;font-weight:700">Editando el ' + C.VD.getDate() + '/' + (C.VD.getMonth() + 1) + ' · tocá para volver a hoy</button>';
   h += '<div class="card" style="gap:12px"><div style="display:flex;align-items:center;gap:14px">'
     + '<div style="width:58px;height:58px;flex:none;border-radius:50%;border:2px solid #FF6A00;display:flex;align-items:center;justify-content:center;animation:glow 2.4s infinite"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + DEGS[C.st] + 'deg);transition:transform 1.2s"><g style="transform-box:fill-box;transform-origin:center;animation:wob 2.2s ease-in-out infinite"><path d="M12 2l7 10h-4.5v10h-5V12H5z" fill="#FF6A00"/></g></svg></div>'
@@ -227,21 +271,38 @@ function vInicio(C) {
     + '<div class="m" style="font-size:10px;color:#8f8f8f">Últimos 7 días ' + pc(C.S7.all) + ' · semana anterior ' + pc(C.SP.all) + ' · 30 días ' + pc(C.S30.all) + '</div></div>';
   C.blocks.forEach(g => {
     const c = g.lv === 0 ? '#FF6A00' : g.lv >= 3 ? '#8a8a8a' : '#fff';
-    h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h" style="font-size:17px;font-weight:700">' + g.name + '</span><span class="m" style="font-size:10.5px;font-weight:700;letter-spacing:.8px;color:' + c + '">' + NAMES[g.lv].toUpperCase() + ' · 7D ' + pc(g.x) + '</span></div>'
+    h += '<div class="card goal"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h gname" style="font-size:19px;font-weight:700">' + g.name + '</span><span class="m" style="font-size:10.5px;font-weight:700;letter-spacing:.8px;color:' + c + '">' + NAMES[g.lv].toUpperCase() + ' · 7D ' + pc(g.x) + '</span></div>'
       + '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1">' + bar('g' + g.id, g.gt.length ? g.gd / g.gt.length * 100 : 0) + '</div><span class="m" style="font-size:12px;font-weight:700;min-width:30px;text-align:right">' + (g.gt.length ? g.gd + '/' + g.gt.length : '—') + '</span></div>'
       + (g.gt.length ? '<div class="chips">' + g.gt.map(t => '<button class="chip' + (C.done[t.id] ? ' on' : '') + '" data-a="tog" data-v="' + t.id + '">' + (C.done[t.id] ? '✓ ' : '○ ') + esc(t.chip) + '</button>').join('') + '</div>' : '<div class="m" style="font-size:11px;color:#8f8f8f">Sin tareas este día (fin de semana).</div>')
       + '<div class="m" style="font-size:10px;color:#8f8f8f">' + esc(g.detail) + '</div></div>';
   });
   if (C.c7('tests').t && C.c7('tests').d * 2 < 10) h += '<div class="m" style="font-size:11px;line-height:1.5;color:#FF8A33;border:1px solid #3a1f0d;background:#0d0602;border-radius:10px;padding:9px 12px">! Al ritmo actual no llegás: hacés ' + (C.c7('tests').d * 2) + ' tests por semana y necesitás 10.</div>';
   // cuenta regresiva
-  h += '<div class="card" style="gap:12px"><div class="lbl">Cuenta regresiva · 01/05/2027</div>'
-    + '<div style="display:flex;align-items:flex-end;gap:10px"><div class="h" id="dleft" data-n="' + dLeft + '" style="font-size:64px;font-weight:700;line-height:.9;color:#FF6A00;font-variant-numeric:tabular-nums">' + dLeft + '</div>'
-    + '<div style="padding-bottom:4px"><div style="font-size:15px;font-weight:600">días</div><div class="h" id="hms" style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">--:--:--</div></div></div>'
+  h += '<div class="card" style="gap:12px;border-color:#5a1410"><div class="lbl red">Cuenta regresiva · 01/05/2027</div>'
+    + '<div style="display:flex;align-items:flex-end;gap:10px"><div class="h red" id="dleft" data-n="' + dLeft + '" style="font-size:64px;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums">' + dLeft + '</div>'
+    + '<div style="padding-bottom:4px"><div class="red" style="font-size:15px;font-weight:600">días</div><div class="h red" id="hms" style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">--:--:--</div></div></div>'
     + '<div>' + bar('time', tp, true) + '<div class="m" style="font-size:10.5px;color:#A3A3A3;margin-top:6px">' + tp + '% del año recorrido (01/05/2026 → 01/05/2027)</div></div>'
-    + goalRow('Ingreso del mes', 'desde Utmify', 0, 'gi') + goalRow('Tests de la semana', C.tw + ' / 10', C.tw * 10, 'gt')
-    + goalRow('Peso', pesoA + ' → 75 kg', (pesoA - 63) / 12 * 100, 'gp') + goalRow('Banca (máx. estimado)', ep + ' → 117 kg', (ep - 70) / 47 * 100, 'gb') + '</div>';
+    + '</div>';
+  // las 10 metas y las acciones que las mueven
+  const ach = (ids) => '<div class="chips" style="gap:5px">' + ids.map(id => { const t = C.TASKS.find(x => x.id === id); if (!t) return ''; const on = C.done[id]; return '<button class="chip' + (on ? ' on' : '') + '" style="min-height:34px;font-size:10.5px;padding:0 10px" data-a="tog" data-v="' + id + '">' + (on ? '✓ ' : '○ ') + esc(t.chip) + '</button>'; }).join('') + '</div>';
+  const sd = SYL.filter(s => sylDone(s[0])).length;
+  const M10 = [
+    ['USD 30k netos por mes', 'Falta conectar Utmify', 0, ['tests']],
+    ['USD 150k generados', 'Falta conectar Utmify', 0, ['tests']],
+    ['Depto propio', 'Lo paga el ingreso de la meta 1', 0, ['tests']],
+    ['Setup Miami 2027', 'MacBook, monitor, silla, escritorio, Watch, Osmo', 0, ['tests']],
+    ['Peugeot 208 GT negro', 'Lo paga el ingreso de la meta 1', 0, ['tests']],
+    ['Placas Impultienda 200k y 500k', 'Ventas acumuladas', 0, ['tests']],
+    ['Placa Utmify 1M de reales', 'Facturación acumulada', 0, ['tests']],
+    ['Piloto privado (PPA)', sd + ' de ' + SYL.length + ' lecciones del syllabus', sd / SYL.length * 100, ['avia']],
+    ['75 kg y 100 kg en banca', pesoA + ' kg · banca ' + ep + ' kg', ((pesoA - 63) / 12 + (ep - 70) / 47) * 50, ['gym', 'desayuno', 'almuerzo', 'merienda', 'cena', 'sueno']],
+    ['10k seguidores, negocio automatizado y amigos emprendedores', 'Llega por volumen de trabajo', C.tw * 10, ['tests', 'wake', 'redes']]
+  ];
+  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:18px;font-weight:700">Las 10 metas</span><span class="m" style="font-size:10px;color:#8a8a8a">y las acciones que las mueven</span></div>'
+    + M10.map((g, i) => '<div style="border-top:1px solid #1a1a1a;padding-top:10px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:10px;align-items:baseline"><span class="h" style="color:#FF6A00;font-weight:700;font-size:15px;width:22px;flex:none">' + (i + 1) + '</span><span style="flex:1;font-weight:600;font-size:14.5px;line-height:1.3">' + g[0] + '</span><span class="m" style="font-size:11px;font-weight:700">' + (g[2] ? Math.round(Math.max(0, Math.min(100, g[2]))) + '%' : '—') + '</span></div>'
+      + '<div style="padding-left:32px;display:flex;flex-direction:column;gap:6px">' + bar('m' + i, g[2]) + '<span class="m" style="font-size:10px;color:#8f8f8f">' + esc(g[1]) + '</span>' + (C.TASKS.some(t => g[3].includes(t.id)) ? ach(g[3]) : '<span class="m" style="font-size:10px;color:#666">Hoy sin acción (fin de semana)</span>') + '</div></div>').join('') + '</div>';
   // secciones
-  const sec = [['aviacion', 'Aviación', D.sim + ' sim. · 1er solo', '#000', 'img/aviacion.jpg', 'object-fit:cover;object-position:30% 50%'],
+  const sec = [['aviacion', 'Aviación', simLeft() + ' sim. restantes', '#000', 'img/aviacion.jpg', 'object-fit:cover;object-position:30% 50%'],
     ['negocio', 'Negocio', C.tw + '/10 tests semana', '#fff', 'img/impultienda.png', 'object-fit:cover;object-position:center 30%'],
     ['fisico', 'Físico', pesoA + ' kg → 75 · banca ' + ep, '#FF6A00', 'img/fisico.png', 'object-fit:contain;object-position:center bottom;filter:brightness(0);padding-top:6px'],
     ['personal', 'Personal', 'Hábitos ' + HABITS.filter(x => (D.days[keyOf(C.T)] || {})[x.id]).length + '/3 hoy', '#fff', 'img/mente.png', 'object-fit:contain;object-position:center 20%;filter:brightness(0);padding:10px 0 34px']];
@@ -307,25 +368,186 @@ function vFisico(C) {
   return h;
 }
 
+const simLeft = () => SYL.filter(s => s[0].startsWith('SL') && !sylDone(s[0])).length;
 function vAviacion(C) {
-  const tot = {}; let hs = 0; D.log.forEach(l => { const v = parseFloat(l.h) || 0; tot[l.t] = (tot[l.t] || 0) + v; hs += v; });
-  let h = '<div style="position:relative;height:210px;border-radius:14px;overflow:hidden;border:1px solid #1f1f1f"><img src="img/aviacion.jpg" alt="Cessna 152" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 10s ease-in-out infinite alternate"><span style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1) 30%,rgba(0,0,0,.9))"></span><div style="position:absolute;left:16px;right:16px;bottom:14px"><div class="m" style="font-size:11px;color:#FF6A00;font-weight:700;letter-spacing:1.5px">PRÓXIMO HITO</div><h1 class="h" style="margin:2px 0 0;font-size:26px">Primer vuelo solo</h1><div style="font-size:13px;color:#D4D4D4">Semana del 14/12 · Cessna 152 · Morón</div></div></div>';
-  h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="card" style="padding:14px;gap:2px"><span class="lbl">Simulador restante</span><span class="h" style="font-size:32px;font-weight:700;color:#FF6A00">' + D.sim + '</span></div><div class="card" style="padding:14px;gap:2px"><span class="lbl">Horas cargadas</span><span class="h" style="font-size:32px;font-weight:700">' + hs.toFixed(1) + '</span><span class="m" style="font-size:9.5px;color:#8f8f8f">Solo ' + (tot['Vuelo solo'] || 0).toFixed(1) + ' · Instr. ' + (tot['Vuelo con instructor'] || 0).toFixed(1) + '</span></div></div>';
-  h += '<div class="card"><span class="h" style="font-size:18px;font-weight:700">Cargar a la bitácora</span>'
-    + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Fecha<input type="date" id="lf" value="' + keyOf(C.T) + '"></label><label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Horas<input type="number" inputmode="decimal" step="0.1" id="lh" placeholder="1.0"></label></div>'
-    + '<label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Tipo<select id="lt">' + TIPOS.map(t => '<option>' + t + '</option>').join('') + '</select></label>'
-    + '<label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Instructor<input id="li" placeholder="Nombre"></label>'
-    + '<label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Qué practiqué y cómo salió<input id="ln" placeholder="Ej: tráficos, aterrizajes con viento cruzado"></label>'
+  const nx = SYL.find(s => !sylDone(s[0]));
+  const nxF = SYL.find(s => s[0].startsWith('FL') && !sylDone(s[0]));
+  const grp = (p) => { const L = SYL.filter(s => s[0].startsWith(p)); return [L.filter(s => sylDone(s[0])).length, L.length]; };
+  const [td, tt] = grp('TEO'), [sd, st] = grp('SL'), [fd, ft] = grp('FL');
+  const ater = D.log.reduce((a, l) => a + (parseInt(l.at) || 0), 0);
+  const pre = nxF && nxF[0] === 'FL 13' && !sylDone('TEO 8') ? 'Antes: hacer la TEO 8 (Navegación aérea)' : 'Cessna 152 · Morón';
+  let h = '<div style="position:relative;height:220px;border-radius:14px;overflow:hidden;border:1px solid #1f1f1f"><img src="img/aviacion.jpg" alt="Cessna 152" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 10s ease-in-out infinite alternate"><span style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1) 25%,rgba(0,0,0,.92))"></span><div style="position:absolute;left:16px;right:16px;bottom:14px"><div class="m" style="font-size:11px;color:#FF6A00;font-weight:700;letter-spacing:1.5px">PRÓXIMO VUELO · ' + (nxF ? nxF[0] : '—') + '</div><h1 class="h" style="margin:2px 0 0;font-size:22px;line-height:1.15">' + (nxF ? esc(nxF[1]) : 'Curso terminado') + '</h1><div style="font-size:13px;color:' + (pre.startsWith('Antes') ? '#FF8A33' : '#D4D4D4') + ';margin-top:3px">' + pre + '</div></div></div>';
+  h += '<div class="card" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:18px;font-weight:700">Avance del curso PPA</span><span class="h" style="font-size:22px;font-weight:700;color:#FF6A00">' + Math.round((td + sd + fd) / SYL.length * 100) + '%</span></div>'
+    + [['Teóricas', td, tt, 'at'], ['Simulador', sd, st, 'as'], ['Vuelos (FL)', fd, ft, 'af']].map(r => '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="font-weight:600">' + r[0] + '</span><span class="m" style="color:#bdbdbd">' + r[1] + ' / ' + r[2] + '</span></div>' + bar(r[3], r[1] / r[2] * 100) + '</div>').join('') + '</div>';
+  h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'
+    + '<div class="card" style="padding:12px;gap:2px"><span class="lbl" style="font-size:9.5px">Simulador restante</span><span class="h" style="font-size:28px;font-weight:700;color:#FF6A00">' + simLeft() + '</span></div>'
+    + '<div class="card" style="padding:12px;gap:2px"><span class="lbl" style="font-size:9.5px">Aterrizajes</span><span class="h" style="font-size:28px;font-weight:700">' + ater + '</span></div>'
+    + '<div class="card" style="padding:12px;gap:4px"><label class="lbl" style="font-size:9.5px" for="hrs">Horas totales</label><input id="hrs" type="number" inputmode="decimal" step="0.1" data-c="hrs" value="' + esc(D.hrs || '') + '" placeholder="~40" style="height:38px;font-size:20px;font-weight:700;padding:0 8px"></div></div>';
+  h += '<div class="m" style="font-size:10px;color:#8f8f8f;margin-top:-6px">Horas: la planilla no las tiene completas. Cargá el total cuando lo confirmes en la escuela.</div>';
+  h += '<div class="card" style="gap:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span class="h" style="font-size:18px;font-weight:700">Syllabus Flight Center</span><span class="m" style="font-size:10px;color:#8a8a8a">' + (td + sd + fd) + ' de ' + SYL.length + '</span></div>'
+    + SYL.map(s => { const ok = sylDone(s[0]); const isN = nx && nx[0] === s[0] || (nxF && nxF[0] === s[0]) || (s[0] === 'TEO 8' && !ok); const last = D.log.filter(l => l.l === s[0] && l.f).sort((a, b) => a.f < b.f ? 1 : -1)[0]; const ld = last ? dateOf(last.f) : null;
+      return '<div class="syl"><span class="st ' + (ok ? 'ok">✓' : isN ? 'nx">›' : 'no">') + '</span><span class="cd" style="color:' + (s[0].startsWith('TEO') ? '#bdbdbd' : s[0].startsWith('SL') ? '#7dd3fc' : '#FF7A1A') + '">' + s[0].replace('SL 6B', 'SL 6·ADF') + '</span><span style="flex:1;font-size:13px;line-height:1.3;color:' + (ok ? '#cfcfcf' : '#fff') + '">' + esc(s[1]) + '</span><span class="m" style="font-size:10px;color:#8a8a8a;flex:none">' + (ld ? ld.getDate() + '/' + (ld.getMonth() + 1) + '/' + String(ld.getFullYear()).slice(2) : '') + '</span></div>'; }).join('') + '</div>';
+  h += '<div class="card"><span class="h" style="font-size:18px;font-weight:700">Cargar una clase</span>'
+    + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Fecha<input type="date" id="lf" value="' + keyOf(C.T) + '"></label><label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Lección<select id="ll">' + SYL.map(s => '<option' + (nx && s[0] === nx[0] ? ' selected' : '') + '>' + s[0] + '</option>').join('') + '<option>Otra</option></select></label></div>'
+    + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Tipo<select id="lt">' + TIPOS.map(t => '<option>' + t + '</option>').join('') + '</select></label><label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Horas<input type="number" inputmode="decimal" step="0.1" id="lh" placeholder="1.5"></label></div>'
+    + '<label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">¿La terminaste o la tenés que repetir?<select id="lp"><option value="0">Terminada</option><option value="1">A repetir / incompleta</option></select></label>'
+    + '<label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Qué practiqué y cómo salió<input id="ln" placeholder="Ej: aterrizajes con viento cruzado"></label>'
     + '<button class="btn" data-a="addlog">Guardar en la bitácora</button></div>';
-  h += '<div class="card"><span class="h" style="font-size:18px;font-weight:700">Bitácora</span>' + D.log.slice().sort((a, b) => b.f < a.f ? -1 : 1).map(l => { const d = dateOf(l.f); return '<div style="border-top:1px solid #1a1a1a;padding-top:8px"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><b>' + d.getDate() + '/' + (d.getMonth() + 1) + (l.h ? ' · ' + esc(l.h) + ' h' : '') + '</b><span style="color:#A3A3A3">' + esc(l.t) + (l.i ? ' · ' + esc(l.i) : '') + '</span></div><div style="font-size:14px;margin-top:2px;color:#D4D4D4">' + esc(l.n || '') + '</div></div>'; }).join('') + '</div>';
+  h += '<div class="card"><span class="h" style="font-size:18px;font-weight:700">Bitácora · ' + D.log.length + ' clases</span>' + D.log.slice().sort((a, b) => (b.f || '0') < (a.f || '0') ? -1 : 1).map(l => { const d = l.f ? dateOf(l.f) : null; return '<div style="border-top:1px solid #1a1a1a;padding-top:8px"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><b>' + (d ? d.getDate() + '/' + (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) : 's/f') + (l.l ? ' · ' + esc(l.l) : '') + (l.h ? ' · ' + esc(l.h) + ' h' : '') + '</b><span style="color:' + (l.p ? '#FF8A33' : '#A3A3A3') + '">' + esc(l.t) + (l.p ? ' · a repetir' : '') + (l.at ? ' · ' + l.at + ' ater.' : '') + '</span></div>' + (l.n ? '<div style="font-size:13.5px;margin-top:2px;color:#D4D4D4">' + esc(l.n) + '</div>' : '') + '</div>'; }).join('') + '</div>';
   return h;
 }
+
+const MAP_R = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const MAP_G = (function () {
+  const R = MAP_R(11);
+  const neb = Array.from({ length: 300 }, () => { const a = R() * Math.PI * 2, r = Math.pow(R(), 0.8) * 50, z = (R() - 0.5) * 70; return { x: Math.cos(a) * r, y: Math.sin(a) * r * 1.1, z, ph: R() * 6.28, w: R() < 0.14 }; });
+  const nebL = [];
+  neb.forEach((p, i) => { for (let k = 0; k < 3; k++) { const j = Math.floor(R() * neb.length); const q = neb[j]; if (Math.hypot(p.x - q.x, p.y - q.y) < 46) nebL.push([i, j]); } });
+  const zs = (n) => Array.from({ length: n }, () => (R() - 0.5) * 90);
+  return { neb, nebL, zH: zs(4), zM: zs(10), zT: zs(12) };
+})();
+const MAP_COL = { w: '255,255,255', o: '255,106,0', g: '110,110,110' };
+
+function mapDraw(cv, md, t, out) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2 + 4;
+  const ay = Math.sin(t * 0.16) * 0.34, bx = 0.3;
+  const cA = Math.cos(ay), sA = Math.sin(ay), cB = Math.cos(bx), sB = Math.sin(bx);
+  const pr = (px, py, pz) => { const x1 = px * cA + pz * sA, z1 = -px * sA + pz * cA; const y2 = py * cB - z1 * sB, z2 = py * sB + z1 * cB; const s = 560 / (560 + z2); return [cx + x1 * s, cy + y2 * s, s]; };
+  const ang = (a, rx, ry) => { const r = a * Math.PI / 180; return [Math.sin(r) * rx, -Math.cos(r) * ry]; };
+  const dr = (i, amp) => [Math.sin(t * 0.7 + i * 1.7) * amp, Math.cos(t * 0.55 + i * 2.3) * amp];
+  const colOf = (lv) => lv === 0 ? MAP_COL.w : lv === 3 ? MAP_COL.g : MAP_COL.o;
+  const G = MAP_G;
+
+  const core = pr(0, 0, 0);
+  const hubs = md.hubs.map((h, i) => { const [a, b] = ang(h.a, 80, 104); const d = dr(i, 3); return Object.assign({}, h, { p: pr(a + d[0], b + d[1], G.zH[i]) }); });
+  const hb = {}; hubs.forEach(h => { hb[h.id] = h; });
+  const metas = md.metas.map((m, i) => { const [a, b] = ang(m.a, 140 * m.f, 186 * m.f); const d = dr(i + 7, 4); return Object.assign({}, m, { p: pr(a + d[0], b + d[1], G.zM[i]) }); });
+  const per = {}; md.tasks.forEach(tk => { per[tk.goal] = (per[tk.goal] || 0) + 1; });
+  const seen = {};
+  const tasks = md.tasks.map((tk, i) => { const n = per[tk.goal]; const k = seen[tk.goal] = (seen[tk.goal] || 0) + 1; const h = md.hubs.find(q => q.id === tk.goal); const [a, b] = ang(h.a + (k - 1 - (n - 1) / 2) * 22, 50, 64); const d = dr(i + 30, 2.5); return Object.assign({}, tk, { p: pr(a + d[0], b + d[1], G.zT[i % 12]) }); });
+
+  x.globalCompositeOperation = 'lighter';
+  // anillos
+  [[62, 80], [122, 160], [176, 222]].forEach(([rx, ry], q) => {
+    x.beginPath();
+    for (let k = 0; k <= 72; k++) { const [a, b] = ang(k * 5, rx, ry); const p = pr(a, b, 0); if (k) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }
+    x.strokeStyle = 'rgba(255,255,255,' + (q === 1 ? 0.06 : 0.035) + ')'; x.lineWidth = 0.7;
+    if (q === 2) x.setLineDash([2, 5]); x.stroke(); x.setLineDash([]);
+  });
+  // nebulosa
+  const rot = t * 0.1, cR = Math.cos(rot), sR = Math.sin(rot);
+  const np = G.neb.map((p, i) => { const jx = Math.sin(t * 1.1 + p.ph) * 1.6, jy = Math.cos(t * 0.9 + p.ph) * 1.6; return pr(p.x * cR - p.y * sR + jx, p.x * sR + p.y * cR + jy, p.z); });
+  x.beginPath(); G.nebL.forEach(([i, j]) => { x.moveTo(np[i][0], np[i][1]); x.lineTo(np[j][0], np[j][1]); });
+  x.strokeStyle = 'rgba(255,90,20,0.14)'; x.lineWidth = 0.5; x.stroke();
+  const br = 1 + Math.sin(t * 1.8) * 0.08;
+  let g = x.createRadialGradient(core[0], core[1], 0, core[0], core[1], 86 * br);
+  g.addColorStop(0, 'rgba(255,120,40,0.55)'); g.addColorStop(0.3, 'rgba(255,80,0,0.16)'); g.addColorStop(1, 'rgba(255,60,0,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(core[0], core[1], 86 * br, 0, 6.29); x.fill();
+  G.neb.forEach((p, i) => { const a = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.2 + p.ph * 3)); const s = (p.w ? 1.5 : 1.1) * np[i][2]; x.fillStyle = p.w ? 'rgba(255,255,255,' + a + ')' : 'rgba(255,130,50,' + a * 0.9 + ')'; x.fillRect(np[i][0] - s / 2, np[i][1] - s / 2, s, s); });
+  g = x.createRadialGradient(core[0], core[1], 0, core[0], core[1], 18);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,235,210,0.8)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(core[0], core[1], 18, 0, 6.29); x.fill();
+
+  // aristas
+  const E = [];
+  hubs.forEach(h => E.push({ a: core, b: h.p, c: colOf(h.lv), al: 0.55, on: h.on }));
+  metas.forEach(m => { const h = hb[m.hub]; E.push({ a: h.p, b: m.p, c: m.cons ? MAP_COL.g : colOf(h.lv), al: m.cons ? 0.3 : 0.42, on: h.on && !m.cons, dash: m.cons }); });
+  tasks.forEach(tk => E.push({ a: tk.p, b: hb[tk.goal].p, c: tk.done ? MAP_COL.o : MAP_COL.g, al: tk.done ? 0.6 : 0.3, on: tk.done }));
+  for (let q = 0; q < 6; q++) E.push({ a: metas[q].p, b: metas[q + 1].p, c: MAP_COL.w, al: 0.1 });
+  const H4 = ['dinero', 'foco', 'fisico', 'aviacion'];
+  for (let q = 0; q < 4; q++) E.push({ a: hb[H4[q]].p, b: hb[H4[(q + 1) % 4]].p, c: MAP_COL.w, al: 0.13 });
+  E.push({ a: hb.dinero.p, b: hb.fisico.p, c: MAP_COL.w, al: 0.08 }, { a: hb.foco.p, b: hb.aviacion.p, c: MAP_COL.o, al: 0.18, dash: true });
+  E.push({ a: metas[0].p, b: metas[9].p, c: MAP_COL.w, al: 0.09 }, { a: metas[8].p, b: metas[2].p, c: MAP_COL.w, al: 0.06 }, { a: metas[7].p, b: hb.dinero.p, c: MAP_COL.g, al: 0.22, dash: true }, { a: metas[9].p, b: hb.foco.p, c: MAP_COL.w, al: 0.07 }, { a: metas[5].p, b: hb.foco.p, c: MAP_COL.w, al: 0.07 });
+  E.forEach(e => { x.beginPath(); x.moveTo(e.a[0], e.a[1]); x.lineTo(e.b[0], e.b[1]); x.strokeStyle = 'rgba(' + e.c + ',' + e.al + ')'; x.lineWidth = e.on ? 1.1 : 0.8; if (e.dash) x.setLineDash([2, 4]); x.stroke(); x.setLineDash([]); });
+  // paquetes que viajan
+  E.forEach((e, k) => {
+    if (e.al < 0.1) return;
+    const n = e.on ? 3 : 1, sp = e.on ? 0.34 : 0.1;
+    for (let j = 0; j < n; j++) {
+      const u = (t * sp + j / n + k * 0.137) % 1; const px = e.a[0] + (e.b[0] - e.a[0]) * u, py = e.a[1] + (e.b[1] - e.a[1]) * u;
+      const r = e.on ? 1.7 : 1.1; const gg = x.createRadialGradient(px, py, 0, px, py, r * 5);
+      gg.addColorStop(0, 'rgba(' + e.c + ',' + (e.on ? 0.95 : 0.55) + ')'); gg.addColorStop(1, 'rgba(' + e.c + ',0)');
+      x.fillStyle = gg; x.beginPath(); x.arc(px, py, r * 5, 0, 6.29); x.fill();
+    }
+  });
+  // nodos
+  const glow = (p, r, c, a) => { const gg = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); gg.addColorStop(0, 'rgba(' + c + ',' + a + ')'); gg.addColorStop(1, 'rgba(' + c + ',0)'); x.fillStyle = gg; x.beginPath(); x.arc(p[0], p[1], r, 0, 6.29); x.fill(); };
+  const dot = (p, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(p[0], p[1], r, 0, 6.29); x.fill(); };
+  tasks.forEach(tk => { if (tk.done) glow(tk.p, 10, MAP_COL.o, 0.7); dot(tk.p, 2 * tk.p[2], tk.done ? 'rgb(255,140,60)' : 'rgb(90,90,90)'); });
+  metas.forEach(m => { const c = m.cons ? MAP_COL.g : colOf(hb[m.hub].lv); glow(m.p, 11 * m.p[2], c, m.cons ? 0.2 : (c === MAP_COL.w ? 0.32 : 0.6)); dot(m.p, 3.2 * m.p[2], 'rgb(' + c + ')'); dot(m.p, 1.3, 'rgba(255,255,255,0.9)'); });
+  hubs.forEach((h, i) => {
+    const c = colOf(h.lv);
+    if (h.lv === 1 || h.lv === 2) { for (let k = 0; k < 2; k++) { const f = (t * 0.7 + k * 0.5 + i * 0.13) % 1; x.beginPath(); x.arc(h.p[0], h.p[1], 7 + f * 30, 0, 6.29); x.strokeStyle = 'rgba(' + c + ',' + (1 - f) * 0.7 + ')'; x.lineWidth = 1; x.stroke(); } }
+    glow(h.p, (h.lv === 0 ? 20 : 28) * h.p[2], c, h.lv === 3 ? 0.2 : h.lv === 0 ? 0.42 : 0.75);
+    dot(h.p, 5.2 * h.p[2], 'rgb(' + c + ')'); dot(h.p, 2, '#ffffff');
+  });
+
+  // etiquetas
+  x.globalCompositeOperation = 'source-over';
+  x.shadowColor = 'rgba(0,0,0,0.95)'; x.shadowBlur = 6; x.textBaseline = 'middle';
+  const label = (p, name, sub, cn, cs, side, big) => {
+    x.font = (big ? '700 11.5px' : '700 10.5px') + ' "Space Grotesk", sans-serif';
+    const w1 = x.measureText(name).width; x.font = '9px "JetBrains Mono", monospace'; const w = Math.max(w1, x.measureText(sub).width);
+    let tx, ty;
+    if (side === 'r') { tx = p[0] + 11; ty = p[1] - 5; } else if (side === 'l') { tx = p[0] - 11 - w; ty = p[1] - 5; } else { tx = p[0] - w / 2; ty = p[1] + 13; }
+    tx = Math.max(6, Math.min(W - 6 - w, tx));
+    x.textAlign = 'left';
+    x.font = (big ? '700 11.5px' : '700 10.5px') + ' "Space Grotesk", sans-serif'; x.fillStyle = cn; x.fillText(name, tx, ty);
+    x.font = '9px "JetBrains Mono", monospace'; x.fillStyle = cs; x.fillText(sub, tx, ty + 12);
+  };
+  metas.forEach(m => label(m.p, m.name, m.sub, m.cons ? '#8a8a8a' : '#ffffff', '#8f8f8f', m.side || 'b'));
+  hubs.forEach(h => label(h.p, h.name, h.sub, h.lv === 0 ? '#ffffff' : h.lv === 3 ? '#8a8a8a' : '#FF7A1A', '#bdbdbd', h.side, true));
+  x.font = '700 9px "JetBrains Mono", monospace'; x.fillStyle = '#FF7A1A'; x.textAlign = 'center'; x.fillText('EL PULPO', core[0], core[1] + 40);
+  x.shadowBlur = 0;
+  if (out) out.hubScreen = hubs.map(h => ({ id: h.id, x: h.p[0], y: h.p[1] }));
+}
+
+// ---------- mapa de metas animado ----------
+const MAP_OUT = {};
+function mapData(C) {
+  const STW = ['DIRECTO', 'DESVIANDO', 'FRENANDO', 'ATRÁS', 'ARRANCANDO'];
+  const HUBS = [{ id: 'dinero', a: 45, name: 'DINERO', side: 'l' }, { id: 'foco', a: 150, name: 'FOCO', side: 'r' }, { id: 'fisico', a: 222, name: 'FÍSICO', side: 'l' }, { id: 'aviacion', a: 300, name: 'AVIACIÓN', side: 'l' }];
+  const sd = SYL.filter(s => sylDone(s[0])).length;
+  return {
+    hubs: HUBS.map(H => { const g = C.blocks.find(b => b.id === H.id); const lv = g ? Math.min(g.lv, 3) : 2; return Object.assign({}, H, { lv: g && g.lv === 4 ? 1 : lv, sub: STW[g ? g.lv : 4] + ' · ' + (g ? g.gd + '/' + g.gt.length + ' hoy' : ''), on: C.TASKS.some(t => t.goal === H.id && C.done[t.id]) }); }),
+    metas: [
+      { hub: 'dinero', name: '1 · USD 30k/mes', sub: 'meta principal', a: -18, f: 1, side: 'l' },
+      { hub: 'dinero', name: '2 · USD 150k', sub: 'generados', a: 2, f: 0.8 },
+      { hub: 'dinero', name: '6 · Placas IT', sub: '200k · 500k', a: 22, f: 1 },
+      { hub: 'dinero', name: '7 · Placa Utmify', sub: '1M reales', a: 42, f: 0.8, side: 'l' },
+      { hub: 'dinero', name: '4 · Setup Miami', sub: '2027', a: 60, f: 1, side: 'r' },
+      { hub: 'dinero', name: '3 · Depto propio', sub: 'vivir solo', a: 78, f: 0.8, side: 'r' },
+      { hub: 'dinero', name: '5 · 208 GT', sub: 'negro', a: 98, f: 0.86, side: 'r' },
+      { hub: 'foco', name: '10 · Marca · equipo · amigos', sub: 'llega por volumen', a: 168, f: 1, cons: true },
+      { hub: 'fisico', name: '9 · 75 kg · banca 100', sub: pesoActual() + ' kg · ' + epley() + ' kg', a: 228, f: 1 },
+      { hub: 'aviacion', name: '8 · Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', a: 302, f: 1 }
+    ],
+    tasks: C.TASKS.map(t => ({ goal: t.goal, done: !!C.done[t.id] }))
+  };
+}
+(function mapLoop(ts) {
+  requestAnimationFrame(mapLoop);
+  const cv = document.getElementById('map'); if (!cv || !UI.md || document.hidden) return;
+  try { mapDraw(cv, UI.md, (ts || 0) / 1000, MAP_OUT); } catch (e) {}
+})();
+document.addEventListener('click', (e) => {
+  const cv = e.target.closest && e.target.closest('#map'); if (!cv || !MAP_OUT.hubScreen) return;
+  const r = cv.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 40;
+  MAP_OUT.hubScreen.forEach(hb => { const d = Math.hypot(hb.x - px, hb.y - py); if (d < bd) { bd = d; best = hb; } });
+  if (best) A.tab({ dinero: 'negocio', foco: 'personal', fisico: 'fisico', aviacion: 'aviacion' }[best.id]);
+});
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // ---------- render ----------
 function render() {
   const C = calc(); const m = document.getElementById('main');
   const V = { inicio: vInicio, personal: vPersonal, negocio: vNegocio, fisico: vFisico, aviacion: vAviacion }[UI.tab] || vInicio;
-  m.className = UI.anim ? 'anim' : ''; m.innerHTML = V(C); UI.anim = false;
+  UI.md = mapData(C); m.className = UI.anim ? 'anim' : ''; m.innerHTML = V(C); UI.anim = false;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === UI.tab));
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-bar]').forEach(el => { el.style.width = el.dataset.w + '%'; UI.bars[el.dataset.bar] = +el.dataset.w; })));
   tick();
@@ -333,6 +555,7 @@ function render() {
 function tick() {
   const ms = Math.max(0, DEADLINE - new Date());
   const hh = Math.floor(ms % 864e5 / 36e5), mi = Math.floor(ms % 36e5 / 6e4), se = Math.floor(ms % 6e4 / 1000);
+  const nw = new Date(); const ck = document.getElementById('clock'); if (ck) ck.textContent = p2(nw.getHours()) + ':' + p2(nw.getMinutes()) + ':' + p2(nw.getSeconds());
   const e = document.getElementById('hms'); if (e) e.textContent = p2(hh) + ':' + p2(mi) + ':' + p2(se);
   const dl = document.getElementById('dleft'); if (dl) { const k = Math.min(1, (Date.now() - UI.t0) / 1500); dl.textContent = Math.round(+dl.dataset.n * (1 - Math.pow(1 - k, 3))); }
 }
@@ -349,9 +572,8 @@ const A = {
   utm: (v) => { UI.utm = v; render(); },
   addlog: () => {
     const f = document.getElementById('lf').value || keyOf(todayD()), t = document.getElementById('lt').value;
-    const e = { f, t, h: document.getElementById('lh').value, i: document.getElementById('li').value.trim(), n: document.getElementById('ln').value.trim() };
-    if (!e.h && !e.n) return;
-    D.log.push(e); if (t === 'Simulador' && D.sim > 0) D.sim--; save(); render();
+    const l = document.getElementById('ll').value; const e = { f, t, l: l === 'Otra' ? '' : l, p: +document.getElementById('lp').value, h: document.getElementById('lh').value, i: '', at: '', n: document.getElementById('ln').value.trim() };
+    D.log.push(e); save(); render();
   },
   exp: () => { const b = new Blob([JSON.stringify(D, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'panel-felipe-' + keyOf(todayD()) + '.json'; document.body.appendChild(a); a.click(); a.remove(); },
   imp: () => document.getElementById('imp').click()
@@ -359,6 +581,7 @@ const A = {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) f(b.dataset.v); });
 document.addEventListener('change', (e) => {
   const el = e.target;
+  if (el.dataset.c === 'hrs') { D.hrs = el.value; save(); }
   if (el.dataset.c === 'peso') { D.peso[keyOf(todayD())] = el.value; save(); render(); }
   if (el.dataset.c === 'w') { const k = el.dataset.k; D.wlog[k] = Object.assign({}, D.wlog[k], { [el.dataset.f]: el.value }); save(); render(); }
   if (el.id === 'imp' && el.files[0]) { const rd = new FileReader(); rd.onload = () => { try { const n = JSON.parse(rd.result); if (n && n.days) { D = n; save(); render(); } } catch (x) {} }; rd.readAsText(el.files[0]); el.value = ''; }
