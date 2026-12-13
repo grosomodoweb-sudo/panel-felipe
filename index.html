@@ -222,6 +222,7 @@ function stats(from, to) {
 const level = (x, tr) => x === null ? 4 : (x < 0.4 || tr <= -0.3) ? 3 : x >= 0.8 ? 0 : x >= 0.6 ? 1 : 2;
 const pc = (x) => x === null || x === undefined ? '—' : Math.round(x * 100) + '%';
 function minsWeek(ref) { let n = 0; for (let i = 0; i < 7; i++) { const r = D.days[keyOf(addD(ref, -i))]; if (r && r.avia) n += +r.avia_min || 0; } return n; }
+function testsTotal() { let n = 13; for (const k in D.days) if (k > '2026-12-13') n += tv(D.days[k], 'tests') * 2; return Math.round(n); }
 function testsWeek(ref) { const dow = ref.getDay(); const mon = addD(ref, -((dow + 6) % 7)); let n = 0; for (let d = mon; d <= ref; d = addD(d, 1)) { const r = recOf(keyOf(d)); n += tv(r, 'tests') * 2; } return n; }
 function epley() { let b = D.bancaBase ? D.bancaBase.kg * (1 + D.bancaBase.reps / 30) : 0; Object.keys(D.wlog).forEach(k => { if (k.split('|')[1] !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > b) b = v; }); return Math.round(b); }
 function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).sort(); return ks.length ? parseFloat(D.peso[ks[ks.length - 1]]) : 63; }
@@ -312,7 +313,7 @@ function vInicio(C) {
       + '<div style="padding-left:32px;display:flex;flex-direction:column;gap:6px">' + bar('m' + i, g[2] || 0) + (g[1] ? '<span class="m" style="font-size:10px;color:#8f8f8f">' + esc(g[1]) + '</span>' : '') + g[4] + (C.TASKS.some(t => g[3].includes(t.id)) ? ach(g[3]) : '') + '</div></div>').join('') + '</div>';
   // secciones
   const sec = [['aviacion', 'Aviación', simLeft() + ' sim. restantes', '#000', 'img/aviacion.jpg', 'object-fit:cover;object-position:30% 50%'],
-    ['negocio', 'Negocio', C.tw + '/10 tests semana', '#fff', 'img/impultienda.png', 'object-fit:cover;object-position:center 30%'],
+    ['negocio', 'Negocio', C.tw + '/10 tests semana · ' + testsTotal() + ' totales', '#fff', 'img/impultienda.png', 'object-fit:cover;object-position:center 30%'],
     ['fisico', 'Físico', pesoA + ' kg → 75 · banca ' + ep, '#FF6A00', 'img/fisico.png', 'object-fit:contain;object-position:center bottom;filter:brightness(0);padding-top:6px'],
     ['personal', 'Personal', 'Hábitos ' + HABITS.filter(x => (D.days[keyOf(C.T)] || {})[x.id]).length + '/3 hoy', '#fff', 'img/mente.png', 'object-fit:contain;object-position:center 20%;filter:brightness(0);padding:10px 0 34px']];
   h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + sec.map(s => '<button class="tile" data-a="tab" data-v="' + s[0] + '" style="background:' + s[3] + '"><img src="' + s[4] + '" alt="" style="' + s[5] + '"><span class="fade"></span><span class="cap"><span class="h" style="font-size:17px;font-weight:700">' + s[1] + '</span><span style="font-size:12px;color:#D4D4D4">' + esc(s[2]) + '</span></span></button>').join('') + '</div>';
@@ -345,8 +346,10 @@ function head(img, t, sub, st) { return '<div style="display:flex;align-items:ce
 function vNegocio(C) {
   const T = C.T;
   const range = UI.utm === 'hoy' ? 'Hoy · ' + p2(T.getDate()) + '/' + p2(T.getMonth() + 1) + '/' + T.getFullYear() : 'Mes · 01/' + p2(T.getMonth() + 1) + ' → ' + p2(T.getDate()) + '/' + p2(T.getMonth() + 1);
-  const U = [['Facturación', '—'], ['Gasto en ads', '—'], ['Ganancia', '—'], ['ROAS', '—'], ['Ventas', '—'], ['CPA', '—']];
+  const S = D.sync || {}; const m = UI.utm === 'hoy' ? (S.utmHoy || {}) : { net: S.utmNetMes, gasto: S.utmGastoMes, gan: S.ganMes, ventas: S.utmVentasMes }; const f$ = (v) => v === undefined || v === null ? '—' : (v < 0 ? '-' : '') + 'USD ' + Math.abs(v).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+  const U = [['Facturación', f$(m.net)], ['Gasto en ads', f$(m.gasto)], ['Ganancia', f$(m.gan)], ['ROAS', m.gasto ? (m.net / m.gasto).toFixed(2) : '—'], ['Ventas', m.ventas === undefined ? '—' : String(m.ventas)], ['CPA', m.ventas ? f$(m.gasto / m.ventas) : '—']];
   return head('img/impultienda.png', 'Negocio', '', 'border-radius:12px;object-fit:cover')
+    + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Testeos totales</span><span class="h" style="font-size:32px;font-weight:700;color:#22C55E">' + testsTotal() + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Productos testeados desde que arrancaste. Se suma solo cuando marcás testeos en Inicio.</div></div>'
     + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Tests esta semana</span><span class="h" style="font-size:32px;font-weight:700;color:#FF6A00">' + C.tw + '/10</span></div>' + bar('tw', C.tw * 10) + '<div class="m" style="font-size:10.5px;color:#8f8f8f">Se suma al marcar "2 tests" en Inicio · meta 10 por semana</div></div>'
     + '<div class="card" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="h" style="font-size:18px;font-weight:700">Métricas Utmify</span><div class="seg"><button data-a="utm" data-v="hoy" class="' + (UI.utm === 'hoy' ? 'on' : '') + '">Hoy</button><button data-a="utm" data-v="mes" class="' + (UI.utm === 'mes' ? 'on' : '') + '">Mes</button></div></div>'
     + '<div class="m" style="font-size:10.5px;color:#9a9a9a">' + range + '</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
@@ -488,14 +491,14 @@ function metas(C) {
   const tick = (k, label, on) => { on = on === undefined ? label.startsWith('✓') : on; return '<button class="chip' + (on ? ' on' : '') + '" style="min-height:34px;font-size:10.5px;padding:0 10px;--c:' + AC.dinero + '" data-a="chk" data-v="' + k + '">' + esc(label) + '</button>'; };
   return [
     { name: '30K / mes', sub: 'meta principal', hub: 'dinero', list: 'USD 30k netos por mes', how: of(S.ganMes, '30.000') + ' este mes', p: pp(S.ganMes, 30000), acts: din },
-    { name: 'Placa Utmify', sub: '1M reales', hub: 'dinero', list: 'Placa Utmify 1M de reales', how: of(S.utmTotal, '1.000.000', 'R$'), p: pp(S.utmTotal, 1e6), acts: din },
+    { name: 'Placa Utmify', sub: '1M reales', hub: 'dinero', list: 'Placa Utmify 1M de reales', how: of(S.utmTotal === undefined ? undefined : S.utmTotal * 5.5, '1.000.000', 'R$') + ' (aprox., dólar a 5,5 reales)', p: pp(S.utmTotal === undefined ? undefined : S.utmTotal * 5.5, 1e6), acts: din },
     { name: 'Placa 200K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 200K', how: of(S.impTotal, '200.000'), p: pp(S.impTotal, 2e5), acts: din },
     { name: 'Placa 500K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 500K', how: of(S.impTotal, '500.000'), p: pp(S.impTotal, 5e5), acts: din },
     { name: 'Placa 1M', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 1M', how: of(S.impTotal, '1.000.000'), p: pp(S.impTotal, 1e6), acts: din },
     { name: 'Viaje a EE.UU.', sub: 'Miami 2027', hub: 'dinero', list: 'Viaje a Miami 2027', how: 'Se tilda cuando lo hacés', p: D.checks.viaje ? 100 : 0, acts: din, extra: '<div class="chips">' + tick('viaje', D.checks.viaje ? '✓ Viaje hecho' : '○ Tildar cuando viaje') + '</div>' },
     { name: 'Setup comprado', sub: setN + '/' + SETUP.length + ' comprado', hub: 'dinero', list: 'Setup completo comprado', how: setN + ' de ' + SETUP.length + ' cosas compradas', p: setN / SETUP.length * 100, acts: din, extra: '<div class="chips" style="gap:5px">' + SETUP.map(s => tick('setup.' + s[0], (D.checks.setup[s[0]] ? '✓ ' : '○ ') + s[1], D.checks.setup[s[0]])).join('') + '</div>' },
     { name: 'Depto propio', sub: 'vivir solo', hub: 'dinero', list: 'Depto propio', how: 'Se tilda cuando te mudás', p: D.checks.depto ? 100 : 0, acts: din, extra: '<div class="chips">' + tick('depto', D.checks.depto ? '✓ Ya vivo solo' : '○ Tildar cuando te mudes') + '</div>' },
-    { name: '208 GT negro', sub: 'auto · 100K holdeado', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', how: 'Se compra con USD 100K holdeados. Holdeado: ' + usd(D.hold.usd) + ' (desde el 13/12, suma la ganancia de Utmify)', p: D.hold.usd / 1000, acts: din },
+    { name: '208 GT negro', sub: 'auto · 100K holdeado', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', how: 'Se compra con USD 100K holdeados. Holdeado: ' + usd(S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) + ' (desde el 13/12, suma la ganancia de Utmify)', p: Math.max(0, S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) / 1000, acts: din },
     { name: '75 kg', sub: pesoA + ' kg hoy', hub: 'fisico', list: 'Pesar 75 kg', how: 'Peso: ' + pesoA + ' kg → 75 kg', p: (pesoA - 63) / 12 * 100, acts: ['desayuno', 'almuerzo', 'merienda', 'cena', 'sueno'] },
     { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: Math.max(0, (ep - 63) / 37 * 100), acts: ['gym'] },
     { name: 'Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', hub: 'aviacion', list: 'Licencia de piloto privado', how: sd + ' de ' + SYL.length + ' lecciones del syllabus', p: sd / SYL.length * 100, acts: ['avia'] },

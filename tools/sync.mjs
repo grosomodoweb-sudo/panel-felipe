@@ -16,4 +16,20 @@ const [cmd, arg] = process.argv.slice(2);
 const cur = open((await call('panel_get', {})).sync);
 if (cmd === 'get') { console.log(JSON.stringify(cur)); }
 else if (cmd === 'merge') { const next = { ...cur, ...JSON.parse(arg) }; await call('panel_put', { slot: 'sync', d: seal(next) }); console.log('GUARDADO OK: ' + Object.keys(JSON.parse(arg)).join(', ')); }
-else { console.error('Comando: get | merge'); process.exit(1); }
+else if (cmd === 'guardar-utmify-url') { await call('panel_put', { slot: 'sync', d: seal({ ...cur, utmUrl: process.env.UTMIFY_URL }) }); console.log('URL de Utmify guardada cifrada'); }
+else if (cmd === 'utmify') {
+  // Lee Utmify (solo lectura) y guarda: ganancia del mes, hoy, facturación total y lo holdeado desde el 13/12/2026.
+  const U = process.env.UTMIFY_URL || cur.utmUrl; // la URL de Utmify vive cifrada en la nube if (!U) { console.error('Falta UTMIFY_URL'); process.exit(1); }
+  let sid = null, id = 0;
+  const rpc = async (method, params, notify) => { const h = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }; if (sid) h['mcp-session-id'] = sid; const r = await fetch(U, { method: 'POST', headers: h, body: JSON.stringify(notify ? { jsonrpc: '2.0', method, params } : { jsonrpc: '2.0', id: ++id, method, params }) }); sid = r.headers.get('mcp-session-id') || sid; const t = await r.text(); if (notify) return; const l = t.includes('data:') ? t.split('\n').filter(x => x.startsWith('data:')).pop().slice(5) : t; return JSON.parse(l); };
+  await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'panel-felipe', version: '1' } }); await rpc('notifications/initialized', {}, true);
+  const dash = JSON.parse((await rpc('tools/call', { name: 'get_dashboards', arguments: {} })).result.content[0].text)[0].id;
+  const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const sum = async (desde) => { for (let i = 0; i < 4; i++) { const r = await rpc('tools/call', { name: 'get_dashboard_summary', arguments: { dashboardId: dash, dateRange: { from: desde + 'T00:00:00-03:00', to: hoy + 'T23:59:59-03:00' } } }); const t = (r.result?.content || []).map(x => x.text).join(''); try { const o = JSON.parse(t); if (o.comissions) return o; } catch (e) {} await new Promise(s => setTimeout(s, 65000)); } throw new Error('Utmify no respondió'); };
+  const usd = (v) => Math.round(v) / 100; // Utmify devuelve centavos
+  const mes = await sum(hoy.slice(0, 8) + '01'), dia = await sum(hoy), todo = await sum(new Date(Date.now() - 3 * 3600e3 - 364 * 864e5).toISOString().slice(0, 10)) /* Utmify permite 12 meses como máximo; antes no hay ventas */, hold = await sum('2026-12-13');
+  const add = { ganMes: usd(mes.analytics.profit), utmNetMes: usd(mes.comissions.net), utmGastoMes: usd(mes.ads.spent), utmVentasMes: mes.ordersCount.approved, utmHoy: { net: usd(dia.comissions.net), gasto: usd(dia.ads.spent), gan: usd(dia.analytics.profit), ventas: dia.ordersCount.approved }, utmTotal: usd(todo.comissions.gross), utmNetTotal: usd(todo.comissions.net), holdUsd: usd(hold.analytics.profit), utmAt: new Date().toISOString() };
+  const now = open((await call('panel_get', {})).sync);
+  await call('panel_put', { slot: 'sync', d: seal({ ...now, ...add }) }); console.log('GUARDADO OK utmify: ganMes ' + add.ganMes + ' · netoMes ' + add.utmNetMes + ' · gastoMes ' + add.utmGastoMes + ' · ventasMes ' + add.utmVentasMes + ' · total ' + add.utmTotal + ' · holdeado ' + add.holdUsd);
+}
+else { console.error('Comando: get | merge | utmify'); process.exit(1); }
