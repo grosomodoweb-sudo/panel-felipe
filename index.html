@@ -139,7 +139,7 @@ const DEGS0 = 0;
 const DEGS = [0, 58, 118, 180, 0];
 const TIPOS = ['Vuelo con instructor', 'Vuelo solo', 'Simulador', 'Teórica'];
 
-function tv(r, id) { if (!r) return 0; if (id === 'tests') return r.tests === true ? 1 : Math.min(2, +r.tests || 0) / 2; return r[id] ? 1 : 0; }
+function tv(r, id) { if (!r) return 0; if (id === 'redes' && r.redes_fail) return -Math.min(1, Math.max(0.25, ((+r.redes_min || 90) - 60) / 120)); if (id === 'tests') return r.tests === true ? 1 : Math.min(2, +r.tests || 0) / 2; return r[id] ? 1 : 0; }
 const fmtN = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
 function tasksFor(dow, r) {
   const L = [
@@ -254,7 +254,7 @@ function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).so
 function calc() {
   const T = todayD(); const VD = dateOf(UI.view); const isToday = UI.view === keyOf(T);
   const done = D.days[UI.view] || {}; const TASKS = tasksFor(VD.getDay(), done);
-  const doneN = TASKS.reduce((a, t) => a + tv(done, t.id), 0); const dayPct = Math.round(doneN / TASKS.length * 100);
+  const doneN = TASKS.reduce((a, t) => a + tv(done, t.id), 0); const dayPct = Math.max(0, Math.round(doneN / TASKS.length * 100));
   const S7 = stats(addD(T, -6), T), SP = stats(addD(T, -13), addD(T, -7)), S30 = stats(addD(T, -29), T);
   const trend = (S7.all !== null && SP.all !== null) ? S7.all - SP.all : 0;
   const st = level(S7.all, trend);
@@ -287,10 +287,16 @@ function calc() {
 
 // ---------- vistas ----------
 const bar = (id, p, white) => { const w = Math.max(2, Math.min(100, Math.round(p))); return '<div class="track"><div class="fill' + (white ? ' w' : '') + '" data-bar="' + id + '" data-w="' + w + '" style="width:' + (UI.bars[id] ?? 0) + '%"><span class="shim"></span></div></div>'; };
+const hm = (m) => { m = +m || 0; const h = Math.floor(m / 60), r = m % 60; return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r ? r + ' min' : ''); };
 function taskBtn(t, C, small) {
   const st = small ? ' style="min-height:34px;font-size:10.5px;padding:0 10px;--c:' + AC[t.goal] + '"' : ' style="--c:' + AC[t.goal] + '"';
   if (t.id === 'tests') { const n = Math.round(tv(C.done, 'tests') * 2); if (small) return '<button class="chip' + (n ? ' on' : '') + '"' + st + ' data-a="testc">' + (n === 2 ? '✓ ' : '○ ') + 'Testeos ' + n + '/2</button>'; return '<div class="tseg" style="--c:' + AC.dinero + '"><span class="m" style="font-size:12px;font-weight:700;color:#e5e5e5">Testeos preparados hoy</span><div class="seg">' + [0, 1, 2].map(v => '<button data-a="tests" data-v="' + v + '" class="' + (n === v ? 'on' : '') + '">' + v + '</button>').join('') + '</div></div>'; }
   if (t.id === 'avia') { const mins = C.done.avia_min; if (C.done.avia) return '<button class="chip on"' + st + ' data-a="tog" data-v="avia">✓ Estudié' + (mins ? ' ' + mins + ' min' : '') + '</button>'; if (UI.aviaAsk && !small) return '<div style="display:flex;flex-direction:column;gap:8px;width:100%;--c:' + AC.aviacion + '"><span class="m" style="font-size:12px;font-weight:700;color:#7dd3fc">¿Cuántos minutos estudiaste?</span><div class="chips">' + [20, 30, 40, 60, 90, 120].map(m => '<button class="chip"' + st + ' data-a="amin" data-v="' + m + '">' + m + '</button>').join('') + '</div><div style="display:flex;gap:8px"><input id="aminx" type="number" inputmode="numeric" placeholder="Otro" style="height:40px;max-width:110px"><button class="chip"' + st + ' data-a="aminx">Guardar</button><button class="mini" data-a="aminno">Cancelar</button></div></div>'; }
+  if (t.id === 'redes') {
+    if (C.done.redes_fail) return '<button class="chip"' + st.replace('--c:', 'border-color:#EF4444;color:#FCA5A5;--c:') + ' data-a="redno">✕ Redes ' + hm(C.done.redes_min) + ' · tiempo perdido</button>';
+    if (UI.redAsk && !small) return '<div style="display:flex;flex-direction:column;gap:8px;width:100%"><span class="m" style="font-size:12px;font-weight:700;color:#FCA5A5">¿Cuánto tiempo estuviste en redes?</span><div class="chips">' + [[75, '1 h 15'], [90, '1 h 30'], [120, '2 h'], [180, '3 h'], [240, '4 h'], [300, '5 h']].map(m => '<button class="chip"' + st + ' style="border-color:#EF4444" data-a="redm" data-v="' + m[0] + '">' + m[1] + '</button>').join('') + '</div><div style="display:flex;gap:8px"><input id="redx" type="number" inputmode="numeric" placeholder="Minutos" style="height:40px;max-width:110px"><button class="chip"' + st + ' data-a="redx">Guardar</button><button class="mini" data-a="redc">Cancelar</button></div></div>';
+    const on = tv(C.done, 'redes') >= 1; return '<button class="chip' + (on ? ' on' : '') + '"' + st + ' data-a="tog" data-v="redes">' + (on ? '✓ ' : '○ ') + esc(t.chip) + '</button>' + (on ? '' : '<button class="mini" style="color:#FCA5A5;border-color:#5a1410" data-a="redf">Me pasé de 1 h</button>');
+  }
   const on = tv(C.done, t.id) >= 1; return '<button class="chip' + (on ? ' on' : '') + '"' + st + ' data-a="tog" data-v="' + t.id + '">' + (on ? '✓ ' : '○ ') + esc(t.chip) + '</button>';
 }
 const box = (on) => '<span class="box' + (on ? ' on' : '') + '">✓</span>';
@@ -323,7 +329,7 @@ function vInicio(C) {
   C.blocks.forEach(g => {
     const c = g.lv === 0 ? '#FF6A00' : g.lv >= 3 ? '#8a8a8a' : '#fff';
     h += '<div class="card goal slim" style="--c:' + AC[g.id] + '"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h gname" style="font-size:15px;font-weight:700">' + g.name + '</span><span class="m" style="font-size:9.5px;font-weight:700;letter-spacing:.6px;color:' + c + '">' + NAMES[g.lv].toUpperCase() + ' · ' + (g.gt.length ? fmtN(g.gd) + '/' + g.gt.length : '—') + '</span></div>'
-      + (g.id === 'aviacion' && C.done.avia_no ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="m" style="font-size:11px;color:#7dd3fc">Hoy no toca · no cuenta en contra</span><button class="mini" data-a="aviano">Deshacer</button></div>' : g.gt.length ? '<div class="chips" style="gap:5px">' + g.gt.map(t => taskBtn(t, C, !(t.id === 'avia' && UI.aviaAsk))).join('') + (g.id === 'aviacion' && !C.done.avia ? '<button class="mini" data-a="aviano">Hoy no toca</button>' : '') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Sin tareas hoy.</div>')
+      + (g.id === 'aviacion' && C.done.avia_no ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="m" style="font-size:11px;color:#7dd3fc">Hoy no toca · no cuenta en contra</span><button class="mini" data-a="aviano">Deshacer</button></div>' : g.gt.length ? '<div class="chips" style="gap:5px">' + g.gt.map(t => taskBtn(t, C, !((t.id === 'avia' && UI.aviaAsk) || (t.id === 'redes' && UI.redAsk)))).join('') + (g.id === 'aviacion' && !C.done.avia ? '<button class="mini" data-a="aviano">Hoy no toca</button>' : '') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Sin tareas hoy.</div>')
       + '</div>';
   });
   if (C.c7('tests').t && C.c7('tests').d * 2 < 10) h += '<div class="m" style="font-size:11px;line-height:1.5;color:#FF8A33;border:1px solid #3a1f0d;background:#0d0602;border-radius:10px;padding:9px 12px">! Al ritmo actual no llegás: hacés ' + fmtN(C.c7('tests').d * 2) + (C.c7('tests').d * 2 === 1 ? ' test' : ' tests') + ' por semana y necesitás 10.</div>';
@@ -581,7 +587,12 @@ setInterval(tick, 1000);
 const A = {
   meta: (v) => { UI.mOpen = UI.mOpen || {}; UI.mOpen[v] = !UI.mOpen[v]; delete UI.bars['m' + v]; render(); },
   tab: (v) => { UI.tab = v; UI.anim = true; if (v === 'fisico') UI.fisOff = 0; render(); window.scrollTo(0, 0); },
-  tog: (id) => { if (id === 'avia' && !(D.days[UI.view] || {}).avia) { UI.aviaAsk = true; render(); const q = document.querySelector('[data-a=amin]'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } if (id === 'avia') { const r = D.days[UI.view]; r.avia = false; delete r.avia_min; save(); return render(); } const r = D.days[UI.view] = D.days[UI.view] || {}; r[id] = !r[id]; save(); render(); },
+  redf: () => { UI.redAsk = true; render(); },
+  redc: () => { UI.redAsk = false; render(); },
+  redm: (v) => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.redes = false; r.redes_fail = true; r.redes_min = +v; UI.redAsk = false; save(); render(); },
+  redx: () => { const v = parseInt(document.getElementById('redx').value); if (v > 60) A.redm(v); },
+  redno: () => { const r = D.days[UI.view] || {}; delete r.redes_fail; delete r.redes_min; save(); render(); },
+  tog: (id) => { if (id === 'redes') { const r0 = D.days[UI.view] || {}; delete r0.redes_fail; delete r0.redes_min; } if (id === 'avia' && !(D.days[UI.view] || {}).avia) { UI.aviaAsk = true; render(); const q = document.querySelector('[data-a=amin]'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } if (id === 'avia') { const r = D.days[UI.view]; r.avia = false; delete r.avia_min; save(); return render(); } const r = D.days[UI.view] = D.days[UI.view] || {}; r[id] = !r[id]; save(); render(); },
   togT: (id) => { const k = keyOf(todayD()); const r = D.days[k] = D.days[k] || {}; r[id] = !r[id]; save(); render(); },
   cal: (k) => { UI.view = k; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   today: () => { UI.view = keyOf(todayD()); render(); },
@@ -611,7 +622,7 @@ function sndTick() { const a = sndCtx(); if (!a) return; const t = a.currentTime
   const n = a.createBuffer(1, Math.round(a.sampleRate * 0.012), a.sampleRate); const d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = a.createBufferSource(); s.buffer = n; const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const g2 = a.createGain(); g2.gain.value = 0.12; s.connect(hp).connect(g2).connect(out); s.start(t); }
 function sndDone() { const a = sndCtx(); if (!a) return; const t = a.currentTime + 0.02; const out = a.createGain(); out.gain.value = 0.35; out.connect(a.destination);
   [[1318.5, 0], [1975.5, 0.09], [2637, 0.18]].forEach(([f, dt], i) => { [1, 2.01].forEach((m, j) => { const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.value = f * m; const st = t + dt; const v = (j ? 0.05 : 0.22) * (i === 2 ? 0.7 : 1); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(v, st + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.7); o.connect(g).connect(out); o.start(st); o.stop(st + 0.75); }); }); }
-const doneScore = () => { let n = D.log.length; [UI.view, keyOf(todayD())].forEach(k => { const r = D.days[k] || {}; for (const x in r) if (r[x] === true || (x === 'tests' && +r[x] > 0)) n += x === 'tests' ? +r[x] : 1; }); for (const x in D.checks.setup) if (D.checks.setup[x]) n++; if (D.checks.viaje) n++; if (D.checks.depto) n++; return n; };
+const doneScore = () => { let n = D.log.length; [UI.view, keyOf(todayD())].forEach(k => { const r = D.days[k] || {}; for (const x in r) if ((r[x] === true && !/_fail$|_no$/.test(x)) || (x === 'tests' && +r[x] > 0)) n += x === 'tests' ? +r[x] : 1; }); for (const x in D.checks.setup) if (D.checks.setup[x]) n++; if (D.checks.viaje) n++; if (D.checks.depto) n++; return n; };
 document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('button,summary,.mrow,select'); if (b && !b.disabled) { try { sndTick(); } catch (er) {} } }, { passive: true });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (!f) return; const s0 = doneScore(); f(b.dataset.v); if (doneScore() > s0) { try { sndDone(); } catch (er) {} } });
 document.addEventListener('change', (e) => {
