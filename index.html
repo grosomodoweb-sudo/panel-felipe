@@ -20,8 +20,11 @@ html,body{margin:0;background:#000;color:#fff;font-family:Inter,system-ui,sans-s
 html{overflow-x:hidden}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,select,textarea{-webkit-user-select:text;user-select:text}
-.card.goal{border:1.5px solid #FF6A00;background:linear-gradient(180deg,rgba(255,106,0,.13),rgba(255,106,0,.04));box-shadow:0 0 22px rgba(255,106,0,.12)}
-.card.goal .gname{color:#FF7A1A}
+.card.goal{border:1.5px solid rgb(var(--c,255,106,0));background:linear-gradient(180deg,rgba(var(--c,255,106,0),.14),rgba(var(--c,255,106,0),.04));box-shadow:0 0 22px rgba(var(--c,255,106,0),.13)}
+.card.goal .gname{color:rgb(var(--c,255,106,0))}
+.fill:not(.w){background:rgb(var(--c,255,106,0))}
+.tseg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tseg .seg button{min-width:46px;min-height:40px;font-size:15px}.tseg .seg button.on{background:rgb(var(--c,255,106,0));color:#000}
+.mini{min-height:44px;border-radius:999px;border:1px dashed #444;background:none;color:#bdbdbd;font-size:11.5px;padding:0 13px;font-family:'JetBrains Mono',monospace}
 .red{color:#FF3B30}
 #map{display:block;width:100%;max-width:100%;min-width:0;height:460px;touch-action:manipulation}
 #main>*{min-width:0;max-width:100%}
@@ -43,7 +46,7 @@ input:focus,select:focus{outline:none;border-color:#FF6A00}
 .fill.w{background:#fff}
 .shim{position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shim 2.6s ease-in-out infinite}
 .chip{min-height:44px;padding:0 13px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;transition:all .25s;background:#050505;border:1px solid #262626;color:#e5e5e5}
-.chip.on{background:rgba(255,106,0,.12);border-color:#FF6A00;color:#FF7A1A;box-shadow:0 0 14px rgba(255,106,0,.25)}
+.chip.on{background:rgba(var(--c,255,106,0),.14);border-color:rgb(var(--c,255,106,0));color:rgb(var(--c,255,106,0));box-shadow:0 0 14px rgba(var(--c,255,106,0),.3)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .row{min-height:52px;display:flex;align-items:center;gap:12px;background:none;border:none;border-bottom:1px solid #1a1a1a;text-align:left;padding:4px 0;width:100%}
 .box{width:26px;height:26px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;transition:all .25s;border:2px solid #555;color:transparent}
@@ -107,6 +110,7 @@ const ROUT = {
 const DEADLINE = new Date(2027, 4, 1);
 const START = new Date(2026, 4, 1);
 const GOALS = [{ id: 'dinero', name: 'Dinero' }, { id: 'fisico', name: 'Físico' }, { id: 'aviacion', name: 'Aviación' }, { id: 'foco', name: 'Foco' }];
+const AC = { dinero: '34,197,94', fisico: '239,68,68', aviacion: '56,189,248', foco: '255,106,0' };
 const GNAME = { dinero: 'Dinero', fisico: 'Físico', aviacion: 'Aviación', foco: 'Foco' };
 const MEALS = [
   { id: 'desayuno', label: 'Desayuno', det: '50 g avena con leche + banana' },
@@ -120,18 +124,20 @@ const DEGS0 = 0;
 const DEGS = [0, 58, 118, 180, 0];
 const TIPOS = ['Vuelo con instructor', 'Vuelo solo', 'Simulador', 'Teórica'];
 
-function tasksFor(dow) {
+function tv(r, id) { if (!r) return 0; if (id === 'tests') return r.tests === true ? 1 : Math.min(2, +r.tests || 0) / 2; return r[id] ? 1 : 0; }
+const fmtN = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+function tasksFor(dow, r) {
   const L = [
     { id: 'wake', goal: 'foco', short: 'levantarte 5:30', chip: 'Arriba 5:30' },
     { id: 'sueno', goal: 'foco', short: 'dormir 7 h 30', chip: 'Dormí 7 h 30' },
     { id: 'redes', goal: 'foco', short: 'redes menos de 1 h', chip: 'Redes < 1 h' }
   ];
   if (dow >= 1 && dow <= 5) {
-    L.push({ id: 'tests', goal: 'dinero', short: 'testear 2 productos', chip: '2 tests' });
+    L.push({ id: 'tests', goal: 'dinero', short: 'testear 2 productos', chip: 'Testeos' });
     L.push({ id: 'gym', goal: 'fisico', short: 'ir al gym', chip: 'Gym · ' + ROUT[dow][0] });
   }
   MEALS.forEach(m => L.push({ id: m.id, goal: 'fisico', short: m.label.toLowerCase(), chip: m.label }));
-  L.push({ id: 'avia', goal: 'aviacion', short: 'estudiar aviación 40 min', chip: 'Estudiar 40 min' });
+  if (!(r && r.avia_no)) L.push({ id: 'avia', goal: 'aviacion', short: 'estudiar aviación', chip: 'Estudié aviación' });
   return L;
 }
 const p2 = (n) => String(n).padStart(2, '0');
@@ -194,14 +200,14 @@ function recOf(k) {
   if (k > tk || k < D.start) return r;
   return r || {};          // día pasado desde que usás la app: si no marcaste, no lo hiciste
 }
-function pctOf(k) { const r = recOf(k); if (!r) return undefined; const L = tasksFor(dateOf(k).getDay()); return Math.round(L.filter(t => r[t.id]).length / L.length * 100); }
+function pctOf(k) { const r = recOf(k); if (!r) return undefined; const L = tasksFor(dateOf(k).getDay(), r); return Math.round(L.reduce((a, t) => a + tv(r, t.id), 0) / L.length * 100); }
 function stats(from, to) {
   const g = {}, cnt = {};
   for (let d = from; d <= to; d = addD(d, 1)) {
     const k = keyOf(d); const r = recOf(k); if (!r) continue;
-    tasksFor(d.getDay()).forEach(t => {
-      g[t.goal] = g[t.goal] || { d: 0, t: 0 }; g[t.goal].t++; if (r[t.id]) g[t.goal].d++;
-      cnt[t.id] = cnt[t.id] || { d: 0, t: 0 }; cnt[t.id].t++; if (r[t.id]) cnt[t.id].d++;
+    tasksFor(d.getDay(), r).forEach(t => { const v = tv(r, t.id);
+      g[t.goal] = g[t.goal] || { d: 0, t: 0 }; g[t.goal].t++; g[t.goal].d += v;
+      cnt[t.id] = cnt[t.id] || { d: 0, t: 0 }; cnt[t.id].t++; cnt[t.id].d += v;
     });
   }
   const ps = Object.keys(g).map(k => g[k].d / g[k].t);
@@ -209,14 +215,14 @@ function stats(from, to) {
 }
 const level = (x, tr) => x === null ? 4 : (x < 0.4 || tr <= -0.3) ? 3 : x >= 0.8 ? 0 : x >= 0.6 ? 1 : 2;
 const pc = (x) => x === null || x === undefined ? '—' : Math.round(x * 100) + '%';
-function testsWeek(ref) { const dow = ref.getDay(); const mon = addD(ref, -((dow + 6) % 7)); let n = 0; for (let d = mon; d <= ref; d = addD(d, 1)) { const r = recOf(keyOf(d)); if (r && r.tests) n++; } return n * 2; }
+function testsWeek(ref) { const dow = ref.getDay(); const mon = addD(ref, -((dow + 6) % 7)); let n = 0; for (let d = mon; d <= ref; d = addD(d, 1)) { const r = recOf(keyOf(d)); n += tv(r, 'tests') * 2; } return n; }
 function epley() { let b = 0; Object.keys(D.wlog).forEach(k => { if (k.split('|')[1] !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > b) b = v; }); return Math.round(b); }
 function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).sort(); return ks.length ? parseFloat(D.peso[ks[ks.length - 1]]) : 63; }
 
 function calc() {
   const T = todayD(); const VD = dateOf(UI.view); const isToday = UI.view === keyOf(T);
-  const TASKS = tasksFor(VD.getDay()); const done = D.days[UI.view] || {};
-  const doneN = TASKS.filter(t => done[t.id]).length; const dayPct = Math.round(doneN / TASKS.length * 100);
+  const done = D.days[UI.view] || {}; const TASKS = tasksFor(VD.getDay(), done);
+  const doneN = TASKS.reduce((a, t) => a + tv(done, t.id), 0); const dayPct = Math.round(doneN / TASKS.length * 100);
   const S7 = stats(addD(T, -6), T), SP = stats(addD(T, -13), addD(T, -7)), S30 = stats(addD(T, -29), T);
   const trend = (S7.all !== null && SP.all !== null) ? S7.all - SP.all : 0;
   const st = level(S7.all, trend);
@@ -226,18 +232,18 @@ function calc() {
   const detail = {
     dinero: 'Ritmo: ' + (c7('tests').d * 2) + ' de 10 tests/semana · esta semana ' + tw,
     fisico: 'Gym ' + c7('gym').d + '/' + c7('gym').t + ' · comidas ' + pc(meals7.t ? meals7.d / meals7.t : null) + ' (7 días)',
-    aviacion: 'Estudio 40 min: ' + c7('avia').d + '/' + c7('avia').t + ' días',
+    aviacion: 'Estudio: ' + c7('avia').d + ' de ' + c7('avia').t + ' días que tocaba (7 días)',
     foco: '5:30 ' + c7('wake').d + '/' + c7('wake').t + ' · sueño ' + c7('sueno').d + '/' + c7('sueno').t + ' · redes ' + c7('redes').d + '/' + c7('redes').t
   };
   const blocks = GOALS.map(G => {
     const a = S7.g[G.id], b = SP.g[G.id]; const x = a ? a.d / a.t : null, xp = b ? b.d / b.t : null;
     const lv = level(x, (x !== null && xp !== null) ? x - xp : 0);
-    const gt = TASKS.filter(t => t.goal === G.id); const gd = gt.filter(t => done[t.id]).length;
+    const gt = TASKS.filter(t => t.goal === G.id); const gd = gt.reduce((a, t) => a + tv(done, t.id), 0);
     return { id: G.id, name: G.name, x, lv, gt, gd, detail: detail[G.id] };
   });
   const worst = blocks.filter(g => g.x !== null).sort((a, b) => a.x - b.x)[0];
-  const pendW = worst ? TASKS.find(t => t.goal === worst.id && !done[t.id]) : null;
-  const pendAny = TASKS.find(t => !done[t.id]);
+  const pendW = worst ? TASKS.find(t => t.goal === worst.id && tv(done, t.id) < 1) : null;
+  const pendAny = TASKS.find(t => tv(done, t.id) < 1);
   let corr = 'Día completo. Mantené el rumbo.';
   if (pendW) corr = 'Corregí ' + GNAME[worst.id] + ': ' + pendW.short;
   else if (pendAny) corr = (worst && worst.lv > 0 ? 'Más floja: ' + GNAME[worst.id] + '. Hoy: ' : 'Hoy: ') + pendAny.short;
@@ -248,6 +254,11 @@ function calc() {
 
 // ---------- vistas ----------
 const bar = (id, p, white) => { const w = Math.max(2, Math.min(100, Math.round(p))); return '<div class="track"><div class="fill' + (white ? ' w' : '') + '" data-bar="' + id + '" data-w="' + w + '" style="width:' + (UI.bars[id] ?? 0) + '%"><span class="shim"></span></div></div>'; };
+function taskBtn(t, C, small) {
+  const st = small ? ' style="min-height:34px;font-size:10.5px;padding:0 10px;--c:' + AC[t.goal] + '"' : ' style="--c:' + AC[t.goal] + '"';
+  if (t.id === 'tests') { const n = Math.round(tv(C.done, 'tests') * 2); if (small) return '<button class="chip' + (n ? ' on' : '') + '"' + st + ' data-a="testc">' + (n === 2 ? '✓ ' : '○ ') + 'Testeos ' + n + '/2</button>'; return '<div class="tseg" style="--c:' + AC.dinero + '"><span class="m" style="font-size:12px;font-weight:700;color:#e5e5e5">Testeos preparados hoy</span><div class="seg">' + [0, 1, 2].map(v => '<button data-a="tests" data-v="' + v + '" class="' + (n === v ? 'on' : '') + '">' + v + '</button>').join('') + '</div></div>'; }
+  const on = tv(C.done, t.id) >= 1; return '<button class="chip' + (on ? ' on' : '') + '"' + st + ' data-a="tog" data-v="' + t.id + '">' + (on ? '✓ ' : '○ ') + esc(t.chip) + '</button>';
+}
 const box = (on) => '<span class="box' + (on ? ' on' : '') + '">✓</span>';
 
 function vInicio(C) {
@@ -260,7 +271,7 @@ function vInicio(C) {
     + '<div style="flex:1;min-width:0"><div class="m" style="font-size:11px;letter-spacing:2px;color:#A3A3A3">PANEL FELIPE</div>'
     + '<div class="h red" style="font-size:25px;font-weight:700;line-height:1.1;margin-top:2px">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div>'
     + '<div class="h red" id="clock" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.9">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</div></div></div>';
-  h += '<div class="card" style="padding:0;overflow:hidden;gap:0"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0"><span class="lbl">Vos y tus metas · en vivo</span><span class="m" style="font-size:10px;color:#FF7A1A">' + C.doneN + '/' + C.TASKS.length + ' acciones hoy</span></div><canvas id="map" aria-label="Mapa de las 10 metas conectadas con las acciones del día"></canvas><div class="m" style="font-size:10px;color:#8f8f8f;padding:0 16px 14px">La célula sos vos. Cada acción que marcás manda impulsos a la meta que mueve. Tocá una meta para entrar a su sección.</div></div>';
+  h += '<div class="card" style="padding:0;overflow:hidden;gap:0"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0"><span class="lbl">Vos y tus metas · en vivo</span><span class="m" style="font-size:10px;color:#FF7A1A">' + fmtN(C.doneN) + '/' + C.TASKS.length + ' acciones hoy</span></div><canvas id="map" aria-label="Mapa de las 10 metas conectadas con las acciones del día"></canvas><div class="m" style="font-size:10px;color:#8f8f8f;padding:0 16px 14px">La célula sos vos y se llena de naranja con Foco. Cada línea se llena del color de su área hacia la meta: verde Dinero, rojo Físico, celeste Aviación.</div></div>';
   if (!C.isToday) h += '<button data-a="today" class="m" style="min-height:44px;border:1px solid #FF6A00;background:rgba(255,106,0,.1);color:#FF7A1A;border-radius:10px;font-size:12px;font-weight:700">Editando el ' + C.VD.getDate() + '/' + (C.VD.getMonth() + 1) + ' · tocá para volver a hoy</button>';
   h += '<div class="card" style="gap:12px"><div style="display:flex;align-items:center;gap:14px">'
     + '<div style="width:58px;height:58px;flex:none;border-radius:50%;border:2px solid #FF6A00;display:flex;align-items:center;justify-content:center;animation:glow 2.4s infinite"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + DEGS[C.st] + 'deg);transition:transform 1.2s"><g style="transform-box:fill-box;transform-origin:center;animation:wob 2.2s ease-in-out infinite"><path d="M12 2l7 10h-4.5v10h-5V12H5z" fill="#FF6A00"/></g></svg></div>'
@@ -271,12 +282,12 @@ function vInicio(C) {
     + '<div class="m" style="font-size:10px;color:#8f8f8f">Últimos 7 días ' + pc(C.S7.all) + ' · semana anterior ' + pc(C.SP.all) + ' · 30 días ' + pc(C.S30.all) + '</div></div>';
   C.blocks.forEach(g => {
     const c = g.lv === 0 ? '#FF6A00' : g.lv >= 3 ? '#8a8a8a' : '#fff';
-    h += '<div class="card goal"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h gname" style="font-size:19px;font-weight:700">' + g.name + '</span><span class="m" style="font-size:10.5px;font-weight:700;letter-spacing:.8px;color:' + c + '">' + NAMES[g.lv].toUpperCase() + ' · 7D ' + pc(g.x) + '</span></div>'
-      + '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1">' + bar('g' + g.id, g.gt.length ? g.gd / g.gt.length * 100 : 0) + '</div><span class="m" style="font-size:12px;font-weight:700;min-width:30px;text-align:right">' + (g.gt.length ? g.gd + '/' + g.gt.length : '—') + '</span></div>'
-      + (g.gt.length ? '<div class="chips">' + g.gt.map(t => '<button class="chip' + (C.done[t.id] ? ' on' : '') + '" data-a="tog" data-v="' + t.id + '">' + (C.done[t.id] ? '✓ ' : '○ ') + esc(t.chip) + '</button>').join('') + '</div>' : '<div class="m" style="font-size:11px;color:#8f8f8f">Sin tareas este día (fin de semana).</div>')
+    h += '<div class="card goal" style="--c:' + AC[g.id] + '"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h gname" style="font-size:19px;font-weight:700">' + g.name + '</span><span class="m" style="font-size:10.5px;font-weight:700;letter-spacing:.8px;color:' + c + '">' + NAMES[g.lv].toUpperCase() + ' · 7D ' + pc(g.x) + '</span></div>'
+      + '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1">' + bar('g' + g.id, g.gt.length ? g.gd / g.gt.length * 100 : 0) + '</div><span class="m" style="font-size:12px;font-weight:700;min-width:30px;text-align:right">' + (g.gt.length ? fmtN(g.gd) + '/' + g.gt.length : '—') + '</span></div>'
+      + (g.id === 'aviacion' && C.done.avia_no ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="m" style="font-size:12px;color:#7dd3fc">Hoy no toca estudiar · no cuenta en contra</span><button class="mini" data-a="aviano">Deshacer</button></div>' : g.gt.length ? '<div class="chips">' + g.gt.map(t => taskBtn(t, C)).join('') + (g.id === 'aviacion' ? '<button class="mini" data-a="aviano">Hoy no toca</button>' : '') + '</div>' : '<div class="m" style="font-size:11px;color:#8f8f8f">Sin tareas este día (fin de semana).</div>')
       + '<div class="m" style="font-size:10px;color:#8f8f8f">' + esc(g.detail) + '</div></div>';
   });
-  if (C.c7('tests').t && C.c7('tests').d * 2 < 10) h += '<div class="m" style="font-size:11px;line-height:1.5;color:#FF8A33;border:1px solid #3a1f0d;background:#0d0602;border-radius:10px;padding:9px 12px">! Al ritmo actual no llegás: hacés ' + (C.c7('tests').d * 2) + ' tests por semana y necesitás 10.</div>';
+  if (C.c7('tests').t && C.c7('tests').d * 2 < 10) h += '<div class="m" style="font-size:11px;line-height:1.5;color:#FF8A33;border:1px solid #3a1f0d;background:#0d0602;border-radius:10px;padding:9px 12px">! Al ritmo actual no llegás: hacés ' + fmtN(C.c7('tests').d * 2) + (C.c7('tests').d * 2 === 1 ? ' test' : ' tests') + ' por semana y necesitás 10.</div>';
   // cuenta regresiva
   h += '<div class="card" style="gap:12px;border-color:#5a1410"><div class="lbl red">Cuenta regresiva · 01/05/2027</div>'
     + '<div style="display:flex;align-items:flex-end;gap:10px"><div class="h red" id="dleft" data-n="' + dLeft + '" style="font-size:64px;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums">' + dLeft + '</div>'
@@ -284,7 +295,7 @@ function vInicio(C) {
     + '<div>' + bar('time', tp, true) + '<div class="m" style="font-size:10.5px;color:#A3A3A3;margin-top:6px">' + tp + '% del año recorrido (01/05/2026 → 01/05/2027)</div></div>'
     + '</div>';
   // las 10 metas y las acciones que las mueven
-  const ach = (ids) => '<div class="chips" style="gap:5px">' + ids.map(id => { const t = C.TASKS.find(x => x.id === id); if (!t) return ''; const on = C.done[id]; return '<button class="chip' + (on ? ' on' : '') + '" style="min-height:34px;font-size:10.5px;padding:0 10px" data-a="tog" data-v="' + id + '">' + (on ? '✓ ' : '○ ') + esc(t.chip) + '</button>'; }).join('') + '</div>';
+  const ach = (ids) => '<div class="chips" style="gap:5px">' + ids.map(id => { const t = C.TASKS.find(x => x.id === id); return t ? taskBtn(t, C, true) : ''; }).join('') + '</div>';
   const sd = SYL.filter(s => sylDone(s[0])).length;
   const M10 = [
     ['USD 30k netos por mes', 'Falta conectar Utmify', 0, ['tests']],
@@ -424,12 +435,14 @@ function mapDraw(cv, md, t, out) {
     const nx = -Math.sin(p.a), ny = Math.cos(p.a); const bend = Math.sin(t * 0.7 + i * 2.1) * 16 + (i % 2 ? 12 : -12);
     const mx = (sx + p.x) / 2 + nx * bend, my = (sy + p.y) / 2 + ny * bend;
     const Q = (u) => [(1 - u) * (1 - u) * sx + 2 * (1 - u) * u * mx + u * u * p.x, (1 - u) * (1 - u) * sy + 2 * (1 - u) * u * my + u * u * p.y];
-    const c = p.on ? '255,120,30' : '255,255,255', al = p.on ? 0.75 : 0.22;
-    for (let k = 0; k < 14; k++) { const a0 = Q(k / 14), a1 = Q((k + 1) / 14); x.beginPath(); x.moveTo(a0[0], a0[1]); x.lineTo(a1[0], a1[1]); x.strokeStyle = 'rgba(' + c + ',' + al * (1 - k / 22) + ')'; x.lineWidth = 3.6 * (1 - k / 15) + 0.5; x.lineCap = 'round'; x.stroke(); }
+    const fl = p.fill || 0; const on = fl > 0; const c = on ? p.col : '255,255,255', al = on ? 0.5 : 0.22;
+    for (let k = 0; k < 14; k++) { const a0 = Q(k / 14), a1 = Q((k + 1) / 14); x.beginPath(); x.moveTo(a0[0], a0[1]); x.lineTo(a1[0], a1[1]); x.strokeStyle = 'rgba(255,255,255,' + 0.2 * (1 - k / 22) + ')'; x.lineWidth = 3.6 * (1 - k / 15) + 0.5; x.lineCap = 'round'; x.stroke(); }
+    const KF = Math.round(fl * 40); for (let k = 0; k < KF; k++) { const a0 = Q(k / 40), a1 = Q((k + 1) / 40); x.beginPath(); x.moveTo(a0[0], a0[1]); x.lineTo(a1[0], a1[1]); x.strokeStyle = 'rgba(' + p.col + ',0.95)'; x.lineWidth = 4.2 * (1 - k / 43) + 1; x.lineCap = 'round'; x.stroke(); }
+    if (KF) { const e = Q(fl); glow(e[0], e[1], 12, p.col, 0.9); }
     CELL_B.slice(0, 2 + (i % 2)).forEach((b, j) => { const u = b[0] - j * 0.12; const q = Q(u), q2 = Q(u + 0.02); const da = Math.atan2(q2[1] - q[1], q2[0] - q[0]) + b[1] * (j % 2 ? 1 : -1); const L = Math.hypot(p.x - sx, p.y - sy) * b[2]; x.beginPath(); x.moveTo(q[0], q[1]); x.quadraticCurveTo(q[0] + Math.cos(da) * L * 0.6 + nx * 4, q[1] + Math.sin(da) * L * 0.6 + ny * 4, q[0] + Math.cos(da) * L, q[1] + Math.sin(da) * L); x.strokeStyle = 'rgba(' + c + ',' + al * 0.45 + ')'; x.lineWidth = 0.8; x.stroke(); });
     // impulsos que viajan de vos a la meta
-    const np = p.on ? 3 : 1, sp = p.on ? 0.45 : 0.12;
-    for (let j = 0; j < np; j++) { const u = (t * sp + j / np + i * 0.17) % 1; const q = Q(u); glow(q[0], q[1], p.on ? 9 : 6, p.on ? '255,150,60' : '255,255,255', p.on ? 0.95 : 0.4); }
+    const np = on ? 3 : 1, sp = on ? 0.45 : 0.12;
+    for (let j = 0; j < np; j++) { const u = (t * sp + j / np + i * 0.17) % 1; const q = Q(on ? u * fl : u); glow(q[0], q[1], on ? 9 : 6, on ? p.col : '255,255,255', on ? 0.95 : 0.35); }
   });
   // célula: membrana que respira
   const br = 1 + Math.sin(t * 1.6) * 0.04 + energy * 0.08;
@@ -438,7 +451,7 @@ function mapDraw(cv, md, t, out) {
   for (let k = 0; k <= 80; k++) { const a = k / 80 * 6.283; const r = R0 * br * (1 + 0.07 * Math.sin(a * 3 + t * 1.3) + 0.05 * Math.sin(a * 5 - t * 0.9)); const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; if (k) x.lineTo(px, py); else x.moveTo(px, py); }
   x.closePath();
   let g = x.createRadialGradient(cx - R0 * 0.25, cy - R0 * 0.3, 0, cx, cy, R0 * 1.15);
-  g.addColorStop(0, 'rgba(255,170,90,0.75)'); g.addColorStop(0.55, 'rgba(255,90,0,0.45)'); g.addColorStop(1, 'rgba(255,60,0,0.12)');
+  const ef = 0.25 + energy * 0.75; g.addColorStop(0, 'rgba(255,170,90,' + 0.75 * ef + ')'); g.addColorStop(0.55, 'rgba(255,90,0,' + 0.45 * ef + ')'); g.addColorStop(1, 'rgba(255,60,0,' + 0.12 * ef + ')');
   x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(255,150,70,0.85)'; x.lineWidth = 1.6; x.stroke();
   CELL_P.forEach(q => { const a = q.a + t * 0.15 * q.s, r = q.r * R0 * 0.82 * br; const px = cx + Math.cos(a) * r + Math.sin(t * 1.4 + q.ph) * 1.5, py = cy + Math.sin(a) * r + Math.cos(t * 1.2 + q.ph) * 1.5; const al = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2 + q.ph * 3)); x.fillStyle = 'rgba(255,220,180,' + al + ')'; x.fillRect(px - q.s / 2, py - q.s / 2, q.s, q.s); });
   // núcleo
@@ -447,10 +460,10 @@ function mapDraw(cv, md, t, out) {
   x.beginPath(); x.arc(cx + Math.sin(t * 0.5) * 2, cy + Math.cos(t * 0.4) * 2, nr, 0, 6.29); x.fillStyle = 'rgba(255,255,255,0.85)'; x.fill();
   // metas
   pts.forEach((p, i) => {
-    const c = p.on ? '255,106,0' : '255,255,255';
-    if (p.on) { const f = (t * 0.8 + i * 0.13) % 1; x.beginPath(); x.arc(p.x, p.y, 6 + f * 18, 0, 6.29); x.strokeStyle = 'rgba(255,106,0,' + (1 - f) * 0.7 + ')'; x.lineWidth = 1; x.stroke(); }
-    glow(p.x, p.y, p.on ? 22 : 14, c, p.on ? 0.7 : 0.3);
-    x.beginPath(); x.arc(p.x, p.y, 5, 0, 6.29); x.fillStyle = p.on ? '#FF6A00' : '#d9d9d9'; x.fill();
+    const full = p.fill >= 1, c = full ? p.col : '255,255,255';
+    if (full) { const f = (t * 0.8 + i * 0.13) % 1; x.beginPath(); x.arc(p.x, p.y, 6 + f * 18, 0, 6.29); x.strokeStyle = 'rgba(' + p.col + ',' + (1 - f) * 0.8 + ')'; x.lineWidth = 1.2; x.stroke(); }
+    glow(p.x, p.y, full ? 24 : 14, c, full ? 0.75 : 0.3);
+    x.beginPath(); x.arc(p.x, p.y, 5, 0, 6.29); x.fillStyle = full ? 'rgb(' + p.col + ')' : '#d9d9d9'; x.fill();
     x.beginPath(); x.arc(p.x, p.y, 2, 0, 6.29); x.fillStyle = '#fff'; x.fill();
   });
   x.globalCompositeOperation = 'source-over';
@@ -460,7 +473,7 @@ function mapDraw(cv, md, t, out) {
     x.textAlign = side === 'l' ? 'left' : side === 'r' ? 'right' : 'center';
     const tx = p.x + (side === 'l' ? 10 : side === 'r' ? -10 : 0), up = Math.sin(p.a) < 0;
     const ty = side === 'c' ? p.y + (up ? -22 : 16) : p.y - 5;
-    x.font = '700 11px "Space Grotesk", sans-serif'; x.fillStyle = p.on ? '#FF8A33' : '#ffffff'; x.fillText(p.name, tx, ty);
+    x.font = '700 11px "Space Grotesk", sans-serif'; x.fillStyle = p.fill > 0 ? 'rgb(' + p.col + ')' : '#ffffff'; x.fillText(p.name, tx, ty);
     x.font = '9px "JetBrains Mono", monospace'; x.fillStyle = '#9a9a9a'; x.fillText(p.sub, tx, ty + 12);
   });
   x.shadowBlur = 0;
@@ -469,13 +482,13 @@ function mapDraw(cv, md, t, out) {
 const MAP_OUT = {};
 function mapData(C) {
   const sd = SYL.filter(s => sylDone(s[0])).length;
-  const on = (g) => C.TASKS.some(t => t.goal === g && C.done[t.id]);
+  const fr = (g) => { const L = C.TASKS.filter(t => t.goal === g); return L.length ? L.reduce((a, t) => a + tv(C.done, t.id), 0) / L.length : 0; };
   const G = [
     ['30K / mes', 'meta principal', 'dinero'], ['Placa Utmify', '1M reales', 'dinero'], ['Placa 200K', 'Impultienda', 'dinero'], ['Placa 500K', 'Impultienda', 'dinero'],
     ['Viaje a EE.UU.', 'Miami 2027', 'dinero'], ['Setup comprado', 'Mac · monitor · silla', 'dinero'], ['Depto propio', 'vivir solo', 'dinero'], ['208 GT', 'negro', 'dinero'],
     ['75 kg', pesoActual() + ' kg hoy', 'fisico'], ['100 kg banca', 'máx. ' + epley() + ' kg', 'fisico'], ['Piloto privado', sd + '/' + SYL.length + ' lecciones', 'aviacion']
   ];
-  return { energy: C.TASKS.length ? C.doneN / C.TASKS.length : 0, goals: G.map(g => ({ name: g[0], sub: g[1], hub: g[2], on: on(g[2]) })) };
+  return { energy: fr('foco'), goals: G.map(g => ({ name: g[0], sub: g[1], hub: g[2], fill: fr(g[2]), col: AC[g[2]] })) };
 }
 
 (function mapLoop(ts) {
@@ -517,6 +530,9 @@ const A = {
   togT: (id) => { const k = keyOf(todayD()); const r = D.days[k] = D.days[k] || {}; r[id] = !r[id]; save(); render(); },
   cal: (k) => { UI.view = k; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   today: () => { UI.view = keyOf(todayD()); render(); },
+  tests: (v) => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.tests = +v; save(); render(); },
+  testc: () => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.tests = (Math.round(tv(r, 'tests') * 2) + 1) % 3; save(); render(); },
+  aviano: () => { const r = D.days[UI.view] = D.days[UI.view] || {}; r.avia_no = !r.avia_no; if (r.avia_no) r.avia = false; save(); render(); },
   fis: (v) => { UI.fisOff = +v; render(); },
   utm: (v) => { UI.utm = v; render(); },
   addlog: () => {
