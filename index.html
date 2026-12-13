@@ -23,7 +23,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text}
 .card.goal{border:1.5px solid #FF6A00;background:linear-gradient(180deg,rgba(255,106,0,.13),rgba(255,106,0,.04));box-shadow:0 0 22px rgba(255,106,0,.12)}
 .card.goal .gname{color:#FF7A1A}
 .red{color:#FF3B30}
-#map{display:block;width:100%;max-width:100%;min-width:0;height:430px;touch-action:manipulation}
+#map{display:block;width:100%;max-width:100%;min-width:0;height:460px;touch-action:manipulation}
 #main>*{min-width:0;max-width:100%}
 .syl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #161616}
 .syl .cd{flex:none;width:58px;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700}
@@ -260,7 +260,7 @@ function vInicio(C) {
     + '<div style="flex:1;min-width:0"><div class="m" style="font-size:11px;letter-spacing:2px;color:#A3A3A3">PANEL FELIPE</div>'
     + '<div class="h red" style="font-size:25px;font-weight:700;line-height:1.1;margin-top:2px">' + DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()] + '</div>'
     + '<div class="h red" id="clock" style="font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.9">' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + '</div></div></div>';
-  h += '<div class="card" style="padding:0;overflow:hidden;gap:0"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0"><span class="lbl">Mapa de metas · en vivo</span><span class="m" style="font-size:10px;color:#FF7A1A">' + C.doneN + '/' + C.TASKS.length + ' acciones hoy</span></div><canvas id="map" aria-label="Mapa de las 10 metas conectadas con las acciones del día"></canvas><div class="m" style="font-size:10px;color:#8f8f8f;padding:0 16px 14px">Centro: vos. Anillo medio: las 4 áreas. Afuera: las 10 metas. Puntos chicos: acciones de hoy (se prenden al marcarlas). Tocá un área para entrar.</div></div>';
+  h += '<div class="card" style="padding:0;overflow:hidden;gap:0"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0"><span class="lbl">Vos y tus metas · en vivo</span><span class="m" style="font-size:10px;color:#FF7A1A">' + C.doneN + '/' + C.TASKS.length + ' acciones hoy</span></div><canvas id="map" aria-label="Mapa de las 10 metas conectadas con las acciones del día"></canvas><div class="m" style="font-size:10px;color:#8f8f8f;padding:0 16px 14px">La célula sos vos. Cada acción que marcás manda impulsos a la meta que mueve. Tocá una meta para entrar a su sección.</div></div>';
   if (!C.isToday) h += '<button data-a="today" class="m" style="min-height:44px;border:1px solid #FF6A00;background:rgba(255,106,0,.1);color:#FF7A1A;border-radius:10px;font-size:12px;font-weight:700">Editando el ' + C.VD.getDate() + '/' + (C.VD.getMonth() + 1) + ' · tocá para volver a hoy</button>';
   h += '<div class="card" style="gap:12px"><div style="display:flex;align-items:center;gap:14px">'
     + '<div style="width:58px;height:58px;flex:none;border-radius:50%;border:2px solid #FF6A00;display:flex;align-items:center;justify-content:center;animation:glow 2.4s infinite"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + DEGS[C.st] + 'deg);transition:transform 1.2s"><g style="transform-box:fill-box;transform-origin:center;animation:wob 2.2s ease-in-out infinite"><path d="M12 2l7 10h-4.5v10h-5V12H5z" fill="#FF6A00"/></g></svg></div>'
@@ -397,138 +397,87 @@ function vAviacion(C) {
   return h;
 }
 
-const MAP_R = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const MAP_G = (function () {
-  const R = MAP_R(11);
-  const neb = Array.from({ length: 300 }, () => { const a = R() * Math.PI * 2, r = Math.pow(R(), 0.8) * 50, z = (R() - 0.5) * 70; return { x: Math.cos(a) * r, y: Math.sin(a) * r * 1.1, z, ph: R() * 6.28, w: R() < 0.14 }; });
-  const nebL = [];
-  neb.forEach((p, i) => { for (let k = 0; k < 3; k++) { const j = Math.floor(R() * neb.length); const q = neb[j]; if (Math.hypot(p.x - q.x, p.y - q.y) < 46) nebL.push([i, j]); } });
-  const zs = (n) => Array.from({ length: n }, () => (R() - 0.5) * 90);
-  return { neb, nebL, zH: zs(4), zM: zs(10), zT: zs(12) };
-})();
-const MAP_COL = { w: '255,255,255', o: '255,106,0', g: '110,110,110' };
-
+// ---------- célula (vos) conectada a tus metas ----------
+const CELL_R = (function (seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; })(7);
+const CELL_P = Array.from({ length: 70 }, () => ({ a: CELL_R() * 6.283, r: Math.sqrt(CELL_R()), ph: CELL_R() * 6.283, s: 0.6 + CELL_R() }));
+const CELL_B = Array.from({ length: 12 }, () => [0.45 + CELL_R() * 0.3, (CELL_R() - 0.5) * 1.1, 0.12 + CELL_R() * 0.12]);
 function mapDraw(cv, md, t, out) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-  const cx = W / 2, cy = H / 2 + 4;
-  const ay = Math.sin(t * 0.16) * 0.34, bx = 0.3;
-  const cA = Math.cos(ay), sA = Math.sin(ay), cB = Math.cos(bx), sB = Math.sin(bx);
-  const pr = (px, py, pz) => { const x1 = px * cA + pz * sA, z1 = -px * sA + pz * cA; const y2 = py * cB - z1 * sB, z2 = py * sB + z1 * cB; const s = 560 / (560 + z2); return [cx + x1 * s, cy + y2 * s, s]; };
-  const ang = (a, rx, ry) => { const r = a * Math.PI / 180; return [Math.sin(r) * rx, -Math.cos(r) * ry]; };
-  const dr = (i, amp) => [Math.sin(t * 0.7 + i * 1.7) * amp, Math.cos(t * 0.55 + i * 2.3) * amp];
-  const colOf = (lv) => lv === 0 ? MAP_COL.w : lv === 3 ? MAP_COL.g : MAP_COL.o;
-  const G = MAP_G;
-
-  const core = pr(0, 0, 0);
-  const hubs = md.hubs.map((h, i) => { const [a, b] = ang(h.a, 80, 104); const d = dr(i, 3); return Object.assign({}, h, { p: pr(a + d[0], b + d[1], G.zH[i]) }); });
-  const hb = {}; hubs.forEach(h => { hb[h.id] = h; });
-  const metas = md.metas.map((m, i) => { const [a, b] = ang(m.a, 140 * m.f, 186 * m.f); const d = dr(i + 7, 4); return Object.assign({}, m, { p: pr(a + d[0], b + d[1], G.zM[i]) }); });
-  const per = {}; md.tasks.forEach(tk => { per[tk.goal] = (per[tk.goal] || 0) + 1; });
-  const seen = {};
-  const tasks = md.tasks.map((tk, i) => { const n = per[tk.goal]; const k = seen[tk.goal] = (seen[tk.goal] || 0) + 1; const h = md.hubs.find(q => q.id === tk.goal); const [a, b] = ang(h.a + (k - 1 - (n - 1) / 2) * 22, 50, 64); const d = dr(i + 30, 2.5); return Object.assign({}, tk, { p: pr(a + d[0], b + d[1], G.zT[i % 12]) }); });
-
+  const cx = W / 2, cy = H / 2, n = md.goals.length;
+  const rx = W / 2 - 62, ry = H / 2 - 46, R0 = Math.min(W, H) * 0.12;
+  const energy = md.energy; // 0..1 según acciones de hoy
+  const glow = (px, py, r, c, a) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(' + c + ',' + a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.29); x.fill(); };
+  const pts = md.goals.map((g, i) => {
+    const a = -Math.PI / 2 + i / n * Math.PI * 2 + Math.sin(t * 0.25 + i) * 0.03;
+    const px = cx + Math.cos(a) * rx * (0.97 + Math.sin(t * 0.6 + i * 1.3) * 0.03), py = cy + Math.sin(a) * ry * (0.97 + Math.cos(t * 0.5 + i) * 0.03);
+    return Object.assign({ a, x: px, y: py }, g);
+  });
   x.globalCompositeOperation = 'lighter';
-  // anillos
-  [[62, 80], [122, 160], [176, 222]].forEach(([rx, ry], q) => {
-    x.beginPath();
-    for (let k = 0; k <= 72; k++) { const [a, b] = ang(k * 5, rx, ry); const p = pr(a, b, 0); if (k) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }
-    x.strokeStyle = 'rgba(255,255,255,' + (q === 1 ? 0.06 : 0.035) + ')'; x.lineWidth = 0.7;
-    if (q === 2) x.setLineDash([2, 5]); x.stroke(); x.setLineDash([]);
+  // anillo tenue
+  x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.29); x.strokeStyle = 'rgba(255,255,255,0.05)'; x.setLineDash([2, 6]); x.lineWidth = 1; x.stroke(); x.setLineDash([]);
+  // dendritas (curvas que se afinan) + ramitas
+  pts.forEach((p, i) => {
+    const sx = cx + Math.cos(p.a) * R0 * 0.9, sy = cy + Math.sin(p.a) * R0 * 0.9;
+    const nx = -Math.sin(p.a), ny = Math.cos(p.a); const bend = Math.sin(t * 0.7 + i * 2.1) * 16 + (i % 2 ? 12 : -12);
+    const mx = (sx + p.x) / 2 + nx * bend, my = (sy + p.y) / 2 + ny * bend;
+    const Q = (u) => [(1 - u) * (1 - u) * sx + 2 * (1 - u) * u * mx + u * u * p.x, (1 - u) * (1 - u) * sy + 2 * (1 - u) * u * my + u * u * p.y];
+    const c = p.on ? '255,120,30' : '255,255,255', al = p.on ? 0.75 : 0.22;
+    for (let k = 0; k < 14; k++) { const a0 = Q(k / 14), a1 = Q((k + 1) / 14); x.beginPath(); x.moveTo(a0[0], a0[1]); x.lineTo(a1[0], a1[1]); x.strokeStyle = 'rgba(' + c + ',' + al * (1 - k / 22) + ')'; x.lineWidth = 3.6 * (1 - k / 15) + 0.5; x.lineCap = 'round'; x.stroke(); }
+    CELL_B.slice(0, 2 + (i % 2)).forEach((b, j) => { const u = b[0] - j * 0.12; const q = Q(u), q2 = Q(u + 0.02); const da = Math.atan2(q2[1] - q[1], q2[0] - q[0]) + b[1] * (j % 2 ? 1 : -1); const L = Math.hypot(p.x - sx, p.y - sy) * b[2]; x.beginPath(); x.moveTo(q[0], q[1]); x.quadraticCurveTo(q[0] + Math.cos(da) * L * 0.6 + nx * 4, q[1] + Math.sin(da) * L * 0.6 + ny * 4, q[0] + Math.cos(da) * L, q[1] + Math.sin(da) * L); x.strokeStyle = 'rgba(' + c + ',' + al * 0.45 + ')'; x.lineWidth = 0.8; x.stroke(); });
+    // impulsos que viajan de vos a la meta
+    const np = p.on ? 3 : 1, sp = p.on ? 0.45 : 0.12;
+    for (let j = 0; j < np; j++) { const u = (t * sp + j / np + i * 0.17) % 1; const q = Q(u); glow(q[0], q[1], p.on ? 9 : 6, p.on ? '255,150,60' : '255,255,255', p.on ? 0.95 : 0.4); }
   });
-  // nebulosa
-  const rot = t * 0.1, cR = Math.cos(rot), sR = Math.sin(rot);
-  const np = G.neb.map((p, i) => { const jx = Math.sin(t * 1.1 + p.ph) * 1.6, jy = Math.cos(t * 0.9 + p.ph) * 1.6; return pr(p.x * cR - p.y * sR + jx, p.x * sR + p.y * cR + jy, p.z); });
-  x.beginPath(); G.nebL.forEach(([i, j]) => { x.moveTo(np[i][0], np[i][1]); x.lineTo(np[j][0], np[j][1]); });
-  x.strokeStyle = 'rgba(255,90,20,0.14)'; x.lineWidth = 0.5; x.stroke();
-  const br = 1 + Math.sin(t * 1.8) * 0.08;
-  let g = x.createRadialGradient(core[0], core[1], 0, core[0], core[1], 86 * br);
-  g.addColorStop(0, 'rgba(255,120,40,0.55)'); g.addColorStop(0.3, 'rgba(255,80,0,0.16)'); g.addColorStop(1, 'rgba(255,60,0,0)');
-  x.fillStyle = g; x.beginPath(); x.arc(core[0], core[1], 86 * br, 0, 6.29); x.fill();
-  G.neb.forEach((p, i) => { const a = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.2 + p.ph * 3)); const s = (p.w ? 1.5 : 1.1) * np[i][2]; x.fillStyle = p.w ? 'rgba(255,255,255,' + a + ')' : 'rgba(255,130,50,' + a * 0.9 + ')'; x.fillRect(np[i][0] - s / 2, np[i][1] - s / 2, s, s); });
-  g = x.createRadialGradient(core[0], core[1], 0, core[0], core[1], 18);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,235,210,0.8)'); g.addColorStop(1, 'rgba(255,140,60,0)');
-  x.fillStyle = g; x.beginPath(); x.arc(core[0], core[1], 18, 0, 6.29); x.fill();
-
-  // aristas
-  const E = [];
-  hubs.forEach(h => E.push({ a: core, b: h.p, c: colOf(h.lv), al: 0.55, on: h.on }));
-  metas.forEach(m => { const h = hb[m.hub]; E.push({ a: h.p, b: m.p, c: m.cons ? MAP_COL.g : colOf(h.lv), al: m.cons ? 0.3 : 0.42, on: h.on && !m.cons, dash: m.cons }); });
-  tasks.forEach(tk => E.push({ a: tk.p, b: hb[tk.goal].p, c: tk.done ? MAP_COL.o : MAP_COL.g, al: tk.done ? 0.6 : 0.3, on: tk.done }));
-  for (let q = 0; q < 6; q++) E.push({ a: metas[q].p, b: metas[q + 1].p, c: MAP_COL.w, al: 0.1 });
-  const H4 = ['dinero', 'foco', 'fisico', 'aviacion'];
-  for (let q = 0; q < 4; q++) E.push({ a: hb[H4[q]].p, b: hb[H4[(q + 1) % 4]].p, c: MAP_COL.w, al: 0.13 });
-  E.push({ a: hb.dinero.p, b: hb.fisico.p, c: MAP_COL.w, al: 0.08 }, { a: hb.foco.p, b: hb.aviacion.p, c: MAP_COL.o, al: 0.18, dash: true });
-  E.push({ a: metas[0].p, b: metas[9].p, c: MAP_COL.w, al: 0.09 }, { a: metas[8].p, b: metas[2].p, c: MAP_COL.w, al: 0.06 }, { a: metas[7].p, b: hb.dinero.p, c: MAP_COL.g, al: 0.22, dash: true }, { a: metas[9].p, b: hb.foco.p, c: MAP_COL.w, al: 0.07 }, { a: metas[5].p, b: hb.foco.p, c: MAP_COL.w, al: 0.07 });
-  E.forEach(e => { x.beginPath(); x.moveTo(e.a[0], e.a[1]); x.lineTo(e.b[0], e.b[1]); x.strokeStyle = 'rgba(' + e.c + ',' + e.al + ')'; x.lineWidth = e.on ? 1.1 : 0.8; if (e.dash) x.setLineDash([2, 4]); x.stroke(); x.setLineDash([]); });
-  // paquetes que viajan
-  E.forEach((e, k) => {
-    if (e.al < 0.1) return;
-    const n = e.on ? 3 : 1, sp = e.on ? 0.34 : 0.1;
-    for (let j = 0; j < n; j++) {
-      const u = (t * sp + j / n + k * 0.137) % 1; const px = e.a[0] + (e.b[0] - e.a[0]) * u, py = e.a[1] + (e.b[1] - e.a[1]) * u;
-      const r = e.on ? 1.7 : 1.1; const gg = x.createRadialGradient(px, py, 0, px, py, r * 5);
-      gg.addColorStop(0, 'rgba(' + e.c + ',' + (e.on ? 0.95 : 0.55) + ')'); gg.addColorStop(1, 'rgba(' + e.c + ',0)');
-      x.fillStyle = gg; x.beginPath(); x.arc(px, py, r * 5, 0, 6.29); x.fill();
-    }
+  // célula: membrana que respira
+  const br = 1 + Math.sin(t * 1.6) * 0.04 + energy * 0.08;
+  glow(cx, cy, R0 * 2.6 * br, '255,90,0', 0.28 + energy * 0.3);
+  x.beginPath();
+  for (let k = 0; k <= 80; k++) { const a = k / 80 * 6.283; const r = R0 * br * (1 + 0.07 * Math.sin(a * 3 + t * 1.3) + 0.05 * Math.sin(a * 5 - t * 0.9)); const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; if (k) x.lineTo(px, py); else x.moveTo(px, py); }
+  x.closePath();
+  let g = x.createRadialGradient(cx - R0 * 0.25, cy - R0 * 0.3, 0, cx, cy, R0 * 1.15);
+  g.addColorStop(0, 'rgba(255,170,90,0.75)'); g.addColorStop(0.55, 'rgba(255,90,0,0.45)'); g.addColorStop(1, 'rgba(255,60,0,0.12)');
+  x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(255,150,70,0.85)'; x.lineWidth = 1.6; x.stroke();
+  CELL_P.forEach(q => { const a = q.a + t * 0.15 * q.s, r = q.r * R0 * 0.82 * br; const px = cx + Math.cos(a) * r + Math.sin(t * 1.4 + q.ph) * 1.5, py = cy + Math.sin(a) * r + Math.cos(t * 1.2 + q.ph) * 1.5; const al = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2 + q.ph * 3)); x.fillStyle = 'rgba(255,220,180,' + al + ')'; x.fillRect(px - q.s / 2, py - q.s / 2, q.s, q.s); });
+  // núcleo
+  const nr = R0 * 0.36 * (1 + Math.sin(t * 2.2) * 0.06);
+  glow(cx + Math.sin(t * 0.5) * 2, cy + Math.cos(t * 0.4) * 2, nr * 2.2, '255,240,220', 0.9);
+  x.beginPath(); x.arc(cx + Math.sin(t * 0.5) * 2, cy + Math.cos(t * 0.4) * 2, nr, 0, 6.29); x.fillStyle = 'rgba(255,255,255,0.85)'; x.fill();
+  // metas
+  pts.forEach((p, i) => {
+    const c = p.on ? '255,106,0' : '255,255,255';
+    if (p.on) { const f = (t * 0.8 + i * 0.13) % 1; x.beginPath(); x.arc(p.x, p.y, 6 + f * 18, 0, 6.29); x.strokeStyle = 'rgba(255,106,0,' + (1 - f) * 0.7 + ')'; x.lineWidth = 1; x.stroke(); }
+    glow(p.x, p.y, p.on ? 22 : 14, c, p.on ? 0.7 : 0.3);
+    x.beginPath(); x.arc(p.x, p.y, 5, 0, 6.29); x.fillStyle = p.on ? '#FF6A00' : '#d9d9d9'; x.fill();
+    x.beginPath(); x.arc(p.x, p.y, 2, 0, 6.29); x.fillStyle = '#fff'; x.fill();
   });
-  // nodos
-  const glow = (p, r, c, a) => { const gg = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); gg.addColorStop(0, 'rgba(' + c + ',' + a + ')'); gg.addColorStop(1, 'rgba(' + c + ',0)'); x.fillStyle = gg; x.beginPath(); x.arc(p[0], p[1], r, 0, 6.29); x.fill(); };
-  const dot = (p, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(p[0], p[1], r, 0, 6.29); x.fill(); };
-  tasks.forEach(tk => { if (tk.done) glow(tk.p, 10, MAP_COL.o, 0.7); dot(tk.p, 2 * tk.p[2], tk.done ? 'rgb(255,140,60)' : 'rgb(90,90,90)'); });
-  metas.forEach(m => { const c = m.cons ? MAP_COL.g : colOf(hb[m.hub].lv); glow(m.p, 11 * m.p[2], c, m.cons ? 0.2 : (c === MAP_COL.w ? 0.32 : 0.6)); dot(m.p, 3.2 * m.p[2], 'rgb(' + c + ')'); dot(m.p, 1.3, 'rgba(255,255,255,0.9)'); });
-  hubs.forEach((h, i) => {
-    const c = colOf(h.lv);
-    if (h.lv === 1 || h.lv === 2) { for (let k = 0; k < 2; k++) { const f = (t * 0.7 + k * 0.5 + i * 0.13) % 1; x.beginPath(); x.arc(h.p[0], h.p[1], 7 + f * 30, 0, 6.29); x.strokeStyle = 'rgba(' + c + ',' + (1 - f) * 0.7 + ')'; x.lineWidth = 1; x.stroke(); } }
-    glow(h.p, (h.lv === 0 ? 20 : 28) * h.p[2], c, h.lv === 3 ? 0.2 : h.lv === 0 ? 0.42 : 0.75);
-    dot(h.p, 5.2 * h.p[2], 'rgb(' + c + ')'); dot(h.p, 2, '#ffffff');
-  });
-
-  // etiquetas
   x.globalCompositeOperation = 'source-over';
   x.shadowColor = 'rgba(0,0,0,0.95)'; x.shadowBlur = 6; x.textBaseline = 'middle';
-  const label = (p, name, sub, cn, cs, side, big) => {
-    x.font = (big ? '700 11.5px' : '700 10.5px') + ' "Space Grotesk", sans-serif';
-    const w1 = x.measureText(name).width; x.font = '9px "JetBrains Mono", monospace'; const w = Math.max(w1, x.measureText(sub).width);
-    let tx, ty;
-    if (side === 'r') { tx = p[0] + 11; ty = p[1] - 5; } else if (side === 'l') { tx = p[0] - 11 - w; ty = p[1] - 5; } else { tx = p[0] - w / 2; ty = p[1] + 13; }
-    tx = Math.max(6, Math.min(W - 6 - w, tx));
-    x.textAlign = 'left';
-    x.font = (big ? '700 11.5px' : '700 10.5px') + ' "Space Grotesk", sans-serif'; x.fillStyle = cn; x.fillText(name, tx, ty);
-    x.font = '9px "JetBrains Mono", monospace'; x.fillStyle = cs; x.fillText(sub, tx, ty + 12);
-  };
-  metas.forEach(m => label(m.p, m.name, m.sub, m.cons ? '#8a8a8a' : '#ffffff', '#8f8f8f', m.side || 'b'));
-  hubs.forEach(h => label(h.p, h.name, h.sub, h.lv === 0 ? '#ffffff' : h.lv === 3 ? '#8a8a8a' : '#FF7A1A', '#bdbdbd', h.side, true));
-  x.font = '700 9px "JetBrains Mono", monospace'; x.fillStyle = '#FF7A1A'; x.textAlign = 'center'; x.fillText('EL PULPO', core[0], core[1] + 40);
+  pts.forEach(p => {
+    const ca = Math.cos(p.a); const side = ca > 0.25 ? 'l' : ca < -0.25 ? 'r' : 'c';
+    x.textAlign = side === 'l' ? 'left' : side === 'r' ? 'right' : 'center';
+    const tx = p.x + (side === 'l' ? 10 : side === 'r' ? -10 : 0), up = Math.sin(p.a) < 0;
+    const ty = side === 'c' ? p.y + (up ? -22 : 16) : p.y - 5;
+    x.font = '700 11px "Space Grotesk", sans-serif'; x.fillStyle = p.on ? '#FF8A33' : '#ffffff'; x.fillText(p.name, tx, ty);
+    x.font = '9px "JetBrains Mono", monospace'; x.fillStyle = '#9a9a9a'; x.fillText(p.sub, tx, ty + 12);
+  });
   x.shadowBlur = 0;
-  if (out) out.hubScreen = hubs.map(h => ({ id: h.id, x: h.p[0], y: h.p[1] }));
+  if (out) out.hubScreen = pts.map(p => ({ id: p.hub, x: p.x, y: p.y }));
 }
-
-// ---------- mapa de metas animado ----------
 const MAP_OUT = {};
 function mapData(C) {
-  const STW = ['DIRECTO', 'DESVIANDO', 'FRENANDO', 'ATRÁS', 'ARRANCANDO'];
-  const HUBS = [{ id: 'dinero', a: 45, name: 'DINERO', side: 'l' }, { id: 'foco', a: 150, name: 'FOCO', side: 'r' }, { id: 'fisico', a: 222, name: 'FÍSICO', side: 'l' }, { id: 'aviacion', a: 300, name: 'AVIACIÓN', side: 'l' }];
   const sd = SYL.filter(s => sylDone(s[0])).length;
-  return {
-    hubs: HUBS.map(H => { const g = C.blocks.find(b => b.id === H.id); const lv = g ? Math.min(g.lv, 3) : 2; return Object.assign({}, H, { lv: g && g.lv === 4 ? 1 : lv, sub: STW[g ? g.lv : 4] + ' · ' + (g ? g.gd + '/' + g.gt.length + ' hoy' : ''), on: C.TASKS.some(t => t.goal === H.id && C.done[t.id]) }); }),
-    metas: [
-      { hub: 'dinero', name: '1 · USD 30k/mes', sub: 'meta principal', a: -18, f: 1, side: 'l' },
-      { hub: 'dinero', name: '2 · USD 150k', sub: 'generados', a: 2, f: 0.8 },
-      { hub: 'dinero', name: '6 · Placas IT', sub: '200k · 500k', a: 22, f: 1 },
-      { hub: 'dinero', name: '7 · Placa Utmify', sub: '1M reales', a: 42, f: 0.8, side: 'l' },
-      { hub: 'dinero', name: '4 · Setup Miami', sub: '2027', a: 60, f: 1, side: 'r' },
-      { hub: 'dinero', name: '3 · Depto propio', sub: 'vivir solo', a: 78, f: 0.8, side: 'r' },
-      { hub: 'dinero', name: '5 · 208 GT', sub: 'negro', a: 98, f: 0.86, side: 'r' },
-      { hub: 'foco', name: '10 · Marca · equipo · amigos', sub: 'llega por volumen', a: 168, f: 1, cons: true },
-      { hub: 'fisico', name: '9 · 75 kg · banca 100', sub: pesoActual() + ' kg · ' + epley() + ' kg', a: 228, f: 1 },
-      { hub: 'aviacion', name: '8 · Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', a: 302, f: 1 }
-    ],
-    tasks: C.TASKS.map(t => ({ goal: t.goal, done: !!C.done[t.id] }))
-  };
+  const on = (g) => C.TASKS.some(t => t.goal === g && C.done[t.id]);
+  const G = [
+    ['30K / mes', 'meta principal', 'dinero'], ['Placa Utmify', '1M reales', 'dinero'], ['Placa 200K', 'Impultienda', 'dinero'], ['Placa 500K', 'Impultienda', 'dinero'],
+    ['Viaje a EE.UU.', 'Miami 2027', 'dinero'], ['Setup comprado', 'Mac · monitor · silla', 'dinero'], ['Depto propio', 'vivir solo', 'dinero'], ['208 GT', 'negro', 'dinero'],
+    ['75 kg', pesoActual() + ' kg hoy', 'fisico'], ['100 kg banca', 'máx. ' + epley() + ' kg', 'fisico'], ['Piloto privado', sd + '/' + SYL.length + ' lecciones', 'aviacion']
+  ];
+  return { energy: C.TASKS.length ? C.doneN / C.TASKS.length : 0, goals: G.map(g => ({ name: g[0], sub: g[1], hub: g[2], on: on(g[2]) })) };
 }
+
 (function mapLoop(ts) {
   requestAnimationFrame(mapLoop);
   const cv = document.getElementById('map'); if (!cv || !UI.md || document.hidden) return;
