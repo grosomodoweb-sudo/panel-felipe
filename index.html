@@ -124,9 +124,9 @@ const ROUT = {
 };
 const DEADLINE = new Date(2027, 4, 1);
 const START = new Date(2026, 4, 1);
-const GOALS = [{ id: 'dinero', name: 'Dinero' }, { id: 'fisico', name: 'Físico' }, { id: 'aviacion', name: 'Aviación' }, { id: 'foco', name: 'Foco' }];
-const AC = { dinero: '34,197,94', fisico: '239,68,68', aviacion: '56,189,248', foco: '255,106,0' };
-const GNAME = { dinero: 'Dinero', fisico: 'Físico', aviacion: 'Aviación', foco: 'Foco' };
+const GOALS = [{ id: 'dinero', name: 'Dinero' }, { id: 'fisico', name: 'Físico' }, { id: 'aviacion', name: 'Aviación' }, { id: 'foco', name: 'Foco' }, { id: 'personal', name: 'Personal' }];
+const AC = { dinero: '34,197,94', fisico: '239,68,68', aviacion: '56,189,248', foco: '255,106,0', personal: '196,181,253' };
+const GNAME = { dinero: 'Dinero', fisico: 'Físico', aviacion: 'Aviación', foco: 'Foco', personal: 'Personal' };
 const MEALS = [
   { id: 'desayuno', label: 'Desayuno', det: '50 g avena con leche + banana' },
   { id: 'almuerzo', label: 'Almuerzo', det: '' },
@@ -153,6 +153,10 @@ function tasksFor(dow, r) {
   }
   MEALS.forEach(m => L.push({ id: m.id, goal: 'fisico', short: m.label.toLowerCase(), chip: m.label }));
   if (!(r && r.avia_no)) L.push({ id: 'avia', goal: 'aviacion', short: 'estudiar aviación', chip: 'Estudié aviación' });
+  L.push({ id: 'leer', goal: 'personal', short: 'leer 10 páginas', chip: 'Leí 10 páginas' });
+  L.push({ id: 'metas', goal: 'personal', short: 'anotar tus metas', chip: 'Anoté mis metas' });
+  L.push({ id: 'clase', goal: 'personal', short: 'escuchar un referente', chip: 'Escuché un referente' });
+  if (dow === 3 || dow === 6) L.push({ id: 'zoom', goal: 'personal', short: 'entrar al Zoom con Santiago (' + (dow === 3 ? '19:00' : '11:00') + ')', chip: 'Me metí al Zoom · ' + (dow === 3 ? '19:00' : '11:00') });
   return L;
 }
 const p2 = (n) => String(n).padStart(2, '0');
@@ -261,6 +265,7 @@ function calc() {
     dinero: 'Ritmo: ' + (c7('tests').d * 2) + ' de 10 tests/semana · esta semana ' + tw,
     fisico: 'Gym ' + c7('gym').d + '/' + c7('gym').t + ' · comidas ' + pc(meals7.t ? meals7.d / meals7.t : null) + ' (7 días)',
     aviacion: 'Estudio: ' + c7('avia').d + ' de ' + c7('avia').t + ' días que tocaba · ' + minsWeek(T) + ' min en 7 días',
+    personal: 'Lectura ' + c7('leer').d + '/' + c7('leer').t + ' · metas ' + c7('metas').d + '/' + c7('metas').t + ' · referente ' + c7('clase').d + '/' + c7('clase').t + ' (7 días)',
     foco: '5:30 ' + c7('wake').d + '/' + c7('wake').t + ' · sueño ' + c7('sueno').d + '/' + c7('sueno').t + ' · redes ' + c7('redes').d + '/' + c7('redes').t
   };
   const blocks = GOALS.map(G => {
@@ -348,10 +353,17 @@ function vInicio(C) {
 const goalRow = (l, v, p, id) => '<div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">' + l + '</span><span style="color:#A3A3A3">' + esc(v) + '</span></div><div style="margin-top:5px">' + bar(id, p) + '</div></div>';
 
 function vPersonal(C) {
-  const k = keyOf(C.T); const r = D.days[k] || {}; const n = HABITS.filter(x => r[x.id]).length;
-  return head('img/mente.png', 'Personal', DIAS[C.T.getDay()] + ' ' + C.T.getDate() + ' de ' + MESES[C.T.getMonth()], 'width:44px;height:52px;filter:none')
-    + '<div class="card" style="gap:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span class="h" style="font-size:18px;font-weight:700">Hábitos de hoy</span><span class="m" style="font-size:12px;font-weight:700;color:#FF6A00">' + n + '/3</span></div>'
-    + HABITS.map(x => '<button class="row" data-a="togT" data-v="' + x.id + '">' + box(r[x.id]) + '<span class="txt' + (r[x.id] ? ' on' : '') + '" style="font-size:15px">' + x.label + '</span></button>').join('') + '</div>';
+  const T = C.T; const k = keyOf(T); const r = D.days[k] || {}; const L = tasksFor(T.getDay(), r).filter(t => t.goal === 'personal'); const n = L.filter(t => r[t.id]).length;
+  const nz = [0, 1, 2, 3, 4, 5, 6, 7].map(i => addD(T, i)).find(d => d.getDay() === 3 || d.getDay() === 6); const nzh = nz.getDay() === 3 ? '19:00' : '11:00';
+  const zoomDays = Object.keys(D.days).filter(x => D.days[x].zoom).length;
+  const notas = Object.keys(D.days).filter(x => D.days[x].nota).sort().reverse().slice(0, 8);
+  let h = head('img/mente.png', 'Personal', DIAS[T.getDay()] + ' ' + T.getDate() + ' de ' + MESES[T.getMonth()], 'width:44px;height:52px;filter:none');
+  h += '<div class="card" style="gap:0;--c:' + AC.personal + ';border-color:rgba(196,181,253,.45)"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span class="h" style="font-size:18px;font-weight:700;color:#C4B5FD">Tu clase de hoy</span><span class="m" style="font-size:12px;font-weight:700;color:#C4B5FD">' + n + '/' + L.length + '</span></div>'
+    + L.map(t => '<button class="row" data-a="togT" data-v="' + t.id + '">' + box(r[t.id]) + '<span class="txt' + (r[t.id] ? ' on' : '') + '" style="font-size:15px">' + esc(t.chip) + '</span></button>').join('') + '</div>';
+  h += '<div class="card slim" style="border-color:rgba(196,181,253,.45)"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Mentoría con Santiago</span><span class="m" style="font-size:11px;color:#C4B5FD">' + zoomDays + ' asistencia' + (zoomDays === 1 ? '' : 's') + '</span></div><span class="m" style="font-size:11px;color:#d4d4d4">Miércoles 19:00 y sábados 11:00 · Zoom grupal</span><span class="m" style="font-size:11px;color:#C4B5FD">Próxima: ' + (keyOf(nz) === k ? 'HOY ' : DIAS[nz.getDay()] + ' ' + nz.getDate() + '/' + (nz.getMonth() + 1) + ' ') + nzh + '</span></div>';
+  h += '<div class="card" style="gap:8px"><span class="h" style="font-size:18px;font-weight:700">¿Qué aprendí hoy?</span><textarea data-c="nota" rows="3" placeholder="Una idea del libro, del video o de la mentoría que quieras aplicar" style="width:100%;background:#0b0b0b;color:#fff;border:1px solid #262626;border-radius:10px;padding:10px;font:inherit;font-size:15px;resize:vertical">' + esc(r.nota || '') + '</textarea>'
+    + (notas.filter(x => x !== k).length ? '<details class="fold"><summary><span>Lo que fuiste aprendiendo</span><span class="ar">›</span></summary>' + notas.filter(x => x !== k).map(x => { const d = dateOf(x); return '<div style="border-top:1px solid #1a1a1a;padding:8px 0;font-size:13.5px;color:#d4d4d4"><span class="m" style="font-size:10.5px;color:#C4B5FD">' + d.getDate() + '/' + (d.getMonth() + 1) + '</span><br>' + esc(D.days[x].nota) + '</div>'; }).join('') + '</details>' : '') + '</div>';
+  return h;
 }
 function head(img, t, sub, st) { return '<div style="display:flex;align-items:center;gap:12px"><img src="' + img + '" alt="" style="width:48px;height:48px;object-fit:contain;animation:float 3s ease-in-out infinite;' + (st || '') + '"><div><h1 class="h" style="margin:0;font-size:28px">' + t + '</h1>' + (sub ? '<div class="m" style="font-size:11px;color:#FF7A1A">' + sub + '</div>' : '') + '</div></div>'; }
 
@@ -524,7 +536,7 @@ function metas(C) {
     { name: '75 kg', sub: pesoA + ' kg hoy', hub: 'fisico', list: 'Pesar 75 kg', how: 'Peso: ' + pesoA + ' kg → 75 kg (arrancaste en 73 el 13/12)', p: Math.max(0, (pesoA - 73) / 2 * 100), acts: ['desayuno', 'almuerzo', 'merienda', 'cena', 'sueno'] },
     { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: Math.max(0, (ep - 63) / 37 * 100), acts: ['gym'] },
     { name: 'Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', hub: 'aviacion', list: 'Licencia de piloto privado', how: sd + ' de ' + SYL.length + ' lecciones del syllabus', p: sd / SYL.length * 100, acts: ['avia'] },
-    { name: 'Marca 10K IG', sub: 'consecuencia', hub: 'todo', list: 'Marca personal 10K en IG', how: 'Llega como consecuencia de las otras metas', p: null, acts: ['wake', 'redes'], cons: true }
+    { name: 'Marca 10K IG', sub: 'consecuencia', hub: 'personal', list: 'Marca personal 10K en IG', how: 'Llega como consecuencia de las otras metas', p: null, acts: ['leer', 'clase'], cons: true }
   ];
 }
 function mapData(C) {
@@ -542,7 +554,7 @@ document.addEventListener('click', (e) => {
   const cv = e.target.closest && e.target.closest('#map'); if (!cv || !MAP_OUT.hubScreen) return;
   const r = cv.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 40;
   MAP_OUT.hubScreen.forEach(hb => { const d = Math.hypot(hb.x - px, hb.y - py); if (d < bd) { bd = d; best = hb; } });
-  if (best) A.tab({ dinero: 'negocio', foco: 'personal', fisico: 'fisico', aviacion: 'aviacion', todo: 'personal' }[best.id]);
+  if (best) A.tab({ dinero: 'negocio', foco: 'personal', fisico: 'fisico', aviacion: 'aviacion', personal: 'personal', todo: 'personal' }[best.id]);
 });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
@@ -605,6 +617,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.c === 'hrs') { D.hrs = el.value; save(); }
+  if (el.dataset.c === 'nota') { const k = keyOf(todayD()); const r = D.days[k] = D.days[k] || {}; r.nota = el.value.trim(); save(); }
   if (el.dataset.c === 'peso') { D.peso[keyOf(todayD())] = el.value; save(); render(); }
   if (el.dataset.c === 'w') { const k = el.dataset.k; D.wlog[k] = Object.assign({}, D.wlog[k], { [el.dataset.f]: el.value }); save(); render(); }
   if (el.id === 'imp' && el.files[0]) { const rd = new FileReader(); rd.onload = () => { try { const n = JSON.parse(rd.result); if (n && n.days) { D = n; save(); render(); } } catch (x) {} }; rd.readAsText(el.files[0]); el.value = ''; }
