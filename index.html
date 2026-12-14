@@ -207,7 +207,10 @@ if (!D.checks) D.checks = { setup: {}, viaje: false, depto: false };
 if (!D.hold) D.hold = { desde: '2026-12-13', usd: 0 };
 const SETUP = [['mac', 'MacBook Pro 16'], ['monitor', 'Monitor curvo'], ['silla', 'Silla'], ['escritorio', 'Escritorio'], ['watch', 'Apple Watch Ultra'], ['osmo', 'DJI Osmo Pocket'], ['ropa', 'Ropa']];
 const usd = (n) => 'USD ' + Math.round(n).toLocaleString('es-AR');
-if (!D.v4) { if (!D.peso['2026-12-13']) D.peso['2026-12-13'] = '73'; D.v4 = 1; }
+// 14/12: Felipe confirmó que pesa 63 kg (el 73 del 13/12 era un error de carga). Se aplica también a lo que baja de la nube.
+function fixD() { D.peso = D.peso || {}; if (!D.v4) { if (!D.peso['2026-12-13']) D.peso['2026-12-13'] = '63'; D.v4 = 1; } if (!D.v5) { if (D.peso['2026-12-13'] === '73') D.peso['2026-12-13'] = '63'; D.v5 = 1; } D.hist = D.hist || {}; D.gastoMan = D.gastoMan || {}; }
+fixD();
+const PESO0 = 63;
 if (!D.v3) { const w = D.wlog['2026-12-12|Press banca']; if (w && w.kg === '55' && w.reps === '8') delete D.wlog['2026-12-12|Press banca']; D.bancaBase = { kg: 50, reps: 8 }; D.v3 = 1; }
 const sylDone = (c) => D.log.some(x => x.l === c && !x.p);
 function save() { D.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { sbPush(); } catch (e) {} }
@@ -252,7 +255,74 @@ function testsIn(a, b) { const ka = keyOf(a), kb = keyOf(b); return testList().f
 const weekOf = (ref) => { const mon = addD(ref, -((ref.getDay() + 6) % 7)); return [mon, addD(mon, 6)]; };
 function testsWeek(ref) { const [a, b] = weekOf(ref); return testsIn(a, b).length; }
 function epley() { let b = D.bancaBase ? D.bancaBase.kg * (1 + D.bancaBase.reps / 30) : 0; Object.keys(D.wlog).forEach(k => { if (k.split('|')[1] !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > b) b = v; }); return Math.round(b); }
-function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).sort(); return ks.length ? parseFloat(D.peso[ks[ks.length - 1]]) : 73; }
+function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).sort(); return ks.length ? parseFloat(D.peso[ks[ks.length - 1]]) : PESO0; }
+// ---------- medición: historial, ritmos y fecha estimada de llegada ----------
+const DAY = 864e5;
+const fmtF = (d) => p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2);
+const money = (v) => (v < 0 ? '-' : '') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR');
+// cada vez que llegan datos de la nube guardamos una foto del día: así se puede medir el ritmo real
+function snapHist() { const S = D.sync || {}; if (S.ganMes === undefined && S.impTotal === undefined) return; D.hist = D.hist || {}; D.hist[keyOf(todayD())] = { gan: S.ganMes, imp: S.impTotal, impMes: S.impMes, hold: S.holdUsd, utm: S.utmTotal }; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+// ritmo por día de un dato acumulado: compara con la foto más vieja de los últimos 30 días (mínimo 7 días atrás)
+function rateHist(f, cur) { if (cur === undefined || cur === null) return null; const tk = keyOf(todayD()); const ks = Object.keys(D.hist || {}).filter(k => k < tk && D.hist[k][f] !== undefined && D.hist[k][f] !== null).sort(); const old = ks.find(k => (todayD() - dateOf(k)) / DAY <= 30); if (!old) return null; const dd = (todayD() - dateOf(old)) / DAY; return dd >= 7 ? (cur - D.hist[old][f]) / dd : null; }
+// tendencia (recta de mejor ajuste) en unidades por día; pide 2 datos separados por 6 días o más
+function linFit(pts) { if (pts.length < 2 || (pts[pts.length - 1].t - pts[0].t) / DAY < 6) return null; const n = pts.length, mx = pts.reduce((a, p) => a + p.t, 0) / n, my = pts.reduce((a, p) => a + p.y, 0) / n; let nu = 0, de = 0; pts.forEach(p => { nu += (p.t - mx) * (p.y - my); de += (p.t - mx) * (p.t - mx); }); return de ? nu / de * DAY : null; }
+function reach(cur, goal, perDay, falta) {
+  if (cur === undefined || cur === null) return { st: 'na', txt: 'Sin datos todavía', tag: 'sin datos' };
+  if (cur >= goal) return { st: 'ok', txt: '¡Cumplida!', tag: '✓ cumplida' };
+  if (perDay === null || perDay === undefined) return { st: 'na', txt: falta || 'Faltan datos para medir el ritmo', tag: 'midiendo' };
+  if (perDay <= 0) return { st: 'no', txt: 'A este ritmo no llegás: no estás avanzando', tag: '✕ no avanza' };
+  const days = (goal - cur) / perDay; if (days > 3650) return { st: 'no', txt: 'A este ritmo tardás más de 10 años', tag: '✕ +10 años' };
+  const d = addD(todayD(), Math.ceil(days)); const ok = d <= DEADLINE;
+  return { st: ok ? 'ok' : 'no', d, txt: 'A este ritmo llegás el ' + fmtF(d) + (ok ? ' · antes del 01/05/27' : ' · después del 01/05/27'), tag: (ok ? '✓ ' : '✕ ') + fmtF(d) };
+}
+const needTxt = (cur, goal, unit, dec) => { if (cur === undefined || cur === null || cur >= goal) return ''; const dl = Math.max(1, (DEADLINE - todayD()) / DAY); const w = (goal - cur) / dl * 7; return 'Para llegar al 01/05/27 necesitás ' + (unit === 'USD' ? money(w) : (dec ? fmtN(Math.round(w * 10) / 10) : Math.ceil(w))) + (unit === 'USD' ? '' : ' ' + unit) + ' por semana'; };
+function pesoPts() { return Object.keys(D.peso).filter(k => parseFloat(D.peso[k])).sort().map(k => ({ t: +dateOf(k), y: parseFloat(D.peso[k]), k })); }
+function bancaPts() { const by = {}; if (D.bancaBase) by['2026-12-13'] = D.bancaBase.kg * (1 + D.bancaBase.reps / 30); Object.keys(D.wlog).forEach(k => { const [dk, nm] = k.split('|'); if (nm !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > 0 && (!by[dk] || v > by[dk])) by[dk] = v; }); let best = 0; return Object.keys(by).sort().map(k => { best = Math.max(best, by[k]); return { t: +dateOf(k), y: Math.round(by[k] * 10) / 10, k }; }); }
+function lessonsRate() { const from = keyOf(addD(todayD(), -56)); const n = D.log.filter(l => l.f && l.f >= from && !l.p && SYL.some(s => s[0] === l.l)).length; return { n, perDay: n / 56 }; }
+function monthClose() { const S = D.sync || {}; const T = todayD(); const dom = T.getDate(), dim = new Date(T.getFullYear(), T.getMonth() + 1, 0).getDate(); return S.ganMes === undefined ? null : S.ganMes / dom * dim; }
+function proj30() {
+  const S = D.sync || {}; const cl = monthClose(); if (cl === null) return { st: 'na', txt: 'Sin datos de Utmify todavía', tag: 'sin datos' };
+  if (S.ganMes >= 30000) return { st: 'ok', txt: '¡Este mes ya pasaste los 30K!', tag: '✓ cumplida' };
+  // cierre de los meses anteriores (última foto de cada mes)
+  const ym = keyOf(todayD()).slice(0, 7); const closes = {}; Object.keys(D.hist || {}).sort().forEach(k => { if (k.slice(0, 7) < ym && D.hist[k].gan !== undefined) closes[k.slice(0, 7)] = D.hist[k].gan; });
+  const prev = Object.keys(closes).sort().pop(); const base = 'Este mes cerrás en ~' + money(cl) + ' (' + Math.max(0, Math.round(cl / 300)) + '% de la meta)';
+  if (!prev || closes[prev] <= 0) return { st: cl >= 30000 ? 'ok' : 'na', txt: base + '. La fecha sale cuando haya 2 meses cerrados para medir cuánto crecés por mes.', tag: cl >= 30000 ? '✓ este mes' : 'midiendo' };
+  const g = cl / closes[prev]; if (g <= 1) return { st: 'no', txt: base + '. Vas igual o peor que el mes pasado (' + money(closes[prev]) + '): así no llegás.', tag: '✕ no crece' };
+  const n = Math.ceil(Math.log(30000 / Math.max(1, cl)) / Math.log(g)); const T = todayD(); const d = new Date(T.getFullYear(), T.getMonth() + n + 1, 0); const ok = d <= DEADLINE;
+  return { st: ok ? 'ok' : 'no', d, txt: base + '. Creciendo ' + Math.round((g - 1) * 100) + '% por mes llegás en ' + MESES[d.getMonth()] + ' ' + d.getFullYear() + '.', tag: (ok ? '✓ ' : '✕ ') + MESES[d.getMonth()].slice(0, 3) + ' ' + String(d.getFullYear()).slice(2) };
+}
+// gráfico de línea simple (SVG): puntos, meta punteada y fechas
+function chart(pts, goal, col, unit) {
+  if (!pts.length) return '<div class="m" style="font-size:10.5px;color:#8f8f8f">Todavía no hay datos para el gráfico.</div>';
+  const W = 320, H = 130, L = 30, R = 8, Tp = 12, B = 20; const ys = pts.map(p => p.y).concat(goal); let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = Math.max(1, (y1 - y0) * 0.12); y0 = Math.floor(y0 - pad); y1 = Math.ceil(y1 + pad);
+  const t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + 7 * DAY); const X = (t) => L + (t - t0) / (t1 - t0) * (W - L - R), Y = (v) => Tp + (1 - (v - y0) / (y1 - y0)) * (H - Tp - B);
+  const dl = (t) => { const d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1); };
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" aria-hidden="true">';
+  [y0, (y0 + y1) / 2, y1].forEach(v => { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#1c1c1c"/><text x="' + (L - 5) + '" y="' + (Y(v) + 3) + '" fill="#777" font-size="9" text-anchor="end" font-family="JetBrains Mono">' + Math.round(v) + '</text>'; });
+  s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(goal) + '" y2="' + Y(goal) + '" stroke="#22C55E" stroke-dasharray="4 4"/><text x="' + (W - R) + '" y="' + (Y(goal) - 4) + '" fill="#22C55E" font-size="9" text-anchor="end" font-family="JetBrains Mono">meta ' + goal + ' ' + unit + '</text>';
+  if (pts.length > 1) s += '<polyline fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round" points="' + pts.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ') + '"/>';
+  pts.forEach((p, i) => { s += '<circle cx="' + X(p.t) + '" cy="' + Y(p.y) + '" r="3.5" fill="' + col + '"/>' + (i === pts.length - 1 ? '<text x="' + Math.min(W - R - 2, X(p.t) + 2) + '" y="' + (Y(p.y) - 7) + '" fill="#fff" font-size="10" font-weight="700" text-anchor="end" font-family="JetBrains Mono">' + fmtN(p.y) + '</text>' : ''); });
+  s += '<text x="' + L + '" y="' + (H - 5) + '" fill="#777" font-size="9" font-family="JetBrains Mono">' + dl(pts[0].t) + '</text>' + (pts.length > 1 ? '<text x="' + (W - R) + '" y="' + (H - 5) + '" fill="#777" font-size="9" text-anchor="end" font-family="JetBrains Mono">' + dl(pts[pts.length - 1].t) + '</text>' : '');
+  return s + '</svg>';
+}
+// ---------- testeos: tabla con resultados (la llena la tarea diaria con Impultienda + Meta/Utmify) ----------
+const TEST_RULES = '🏆 Ganador: ROAS 2 o más y 3 ventas o más · ✅ Rentable: ROAS 1 o más · ❌ Descartar: gastó USD 40 o más sin ventas · ⏳ En prueba: el resto · ⛔ Cerrado: tienda archivada';
+function testRows() {
+  const S = D.sync || {}; return (S.tests || []).map(t => { const gm = D.gastoMan[t.n]; const gasto = t.gasto !== null && t.gasto !== undefined ? t.gasto : (gm !== undefined && gm !== '' ? parseFloat(gm) : null); const fact = +t.fact || 0, ventas = +t.ventas || 0; const roas = gasto ? fact / gasto : null;
+    let e = ['⏳ En prueba', '#FFB020']; if (ventas >= 3 && roas !== null && roas >= 2) e = ['🏆 Ganador', '#22C55E']; else if (roas !== null && roas >= 1) e = ['✅ Rentable', '#22C55E']; else if (t.arch) e = ['⛔ Cerrado', '#8a8a8a']; else if (gasto !== null && gasto >= 40 && !ventas) e = ['❌ Descartar', '#EF4444'];
+    return Object.assign({}, t, { gasto, fact, ventas, roas, est: e, manual: (t.gasto === null || t.gasto === undefined) }); }).sort((a, b) => (a.c < b.c ? 1 : -1));
+}
+// ---------- resumen de la semana ----------
+function weekSum(mon) {
+  const T = todayD(); const sun = addD(mon, 6); const to = sun > T ? T : sun; const S = stats(mon, to), P = stats(addD(mon, -7), addD(mon, -1));
+  const areas = GOALS.map(G => { const a = S.g[G.id], b = P.g[G.id]; const x = a ? a.d / a.t : null, xp = b ? b.d / b.t : null; return { id: G.id, name: G.name, x, d: x !== null && xp !== null ? x - xp : null }; });
+  let mins = 0; for (let d = mon; d <= to; d = addD(d, 1)) { const r = D.days[keyOf(d)]; if (r && r.avia) mins += +r.avia_min || 0; }
+  const km = keyOf(mon), ks = keyOf(sun); const clases = D.log.filter(l => l.f && l.f >= km && l.f <= ks).length;
+  const pz = pesoPts(); const inW = pz.filter(p => p.k >= km && p.k <= ks).pop(), bef = pz.filter(p => p.k < km).pop();
+  const gym = S.cnt.gym || { d: 0, t: 0 };
+  const worst = areas.filter(a => a.x !== null).sort((a, b) => a.x - b.x)[0];
+  return { mon, sun, all: S.all, allP: P.all, areas, tests: testsIn(mon, sun).length, mins, clases, gym, peso: inW ? inW.y : null, pesoD: inW && bef ? inW.y - bef.y : null, worst };
+}
 
 function calc() {
   const T = todayD(); const VD = dateOf(UI.view); const isToday = UI.view === keyOf(T);
@@ -347,18 +417,22 @@ function vInicio(C) {
   else C.blocks.forEach(g => {
     const c = g.lv === 0 ? '#FF6A00' : g.lv >= 3 ? '#8a8a8a' : '#fff';
     h += '<div class="card goal slim" style="--c:' + AC[g.id] + '"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h gname" style="font-size:15px;font-weight:700">' + g.name + '</span><span class="m" style="font-size:9.5px;font-weight:700;letter-spacing:.6px;color:' + (g.id === 'dinero' ? ['#EF4444', '#FFB020', '#22C55E', '#22C55E'][Math.min(3, +C.done.tests || 0)] : c) + '">' + (g.id === 'dinero' ? ['ATRASANDO', 'ARRANCANDO', 'EN CAMINO', 'A FONDO'][Math.min(3, +C.done.tests || 0)] : NAMES[g.lv].toUpperCase()) + ' · ' + (g.gt.length ? fmtN(g.gd) + '/' + g.gt.length : '—') + '</span></div>'
-      + (g.id === 'dinero' ? '<div class="chips" style="gap:5px">' + taskBtn({ id: 'tests', goal: 'dinero' }, C, false) + '</div>' : g.id === 'aviacion' && C.done.avia_no ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="m" style="font-size:11px;color:#7dd3fc">Hoy no toca · no cuenta en contra</span><button class="mini" data-a="aviano">Deshacer</button></div>' : g.gt.length ? '<div class="chips" style="gap:5px">' + g.gt.map(t => taskBtn(t, C, !((t.id === 'avia' && UI.aviaAsk) || (t.id === 'redes' && UI.redAsk)))).join('') + (g.id === 'aviacion' && !C.done.avia ? '<button class="mini" data-a="aviano">Hoy no toca</button>' : '') + (g.id === 'fisico' && !C.TASKS.find(x => x.id === 'gym') ? taskBtn({ id: 'gym', goal: 'fisico', chip: 'Gym' }, C, true) : '') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Sin tareas hoy.</div>')
+      + (g.id === 'dinero' ? '<div class="chips" style="gap:5px">' + taskBtn({ id: 'tests', goal: 'dinero' }, C, false) + '</div>' + g30(true) : g.id === 'aviacion' && C.done.avia_no ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="m" style="font-size:11px;color:#7dd3fc">Hoy no toca · no cuenta en contra</span><button class="mini" data-a="aviano">Deshacer</button></div>' : g.gt.length ? '<div class="chips" style="gap:5px">' + g.gt.map(t => taskBtn(t, C, !((t.id === 'avia' && UI.aviaAsk) || (t.id === 'redes' && UI.redAsk)))).join('') + (g.id === 'aviacion' && !C.done.avia ? '<button class="mini" data-a="aviano">Hoy no toca</button>' : '') + (g.id === 'fisico' && !C.TASKS.find(x => x.id === 'gym') ? taskBtn({ id: 'gym', goal: 'fisico', chip: 'Gym' }, C, true) : '') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Sin tareas hoy.</div>')
       + '</div>';
   });
   if (C.c7('tests').t && C.c7('tests').d * 2 < 10) h += '<div class="m" style="font-size:11px;line-height:1.5;color:#FF8A33;border:1px solid #3a1f0d;background:#0d0602;border-radius:10px;padding:9px 12px">! Al ritmo actual no llegás: hacés ' + fmtN(C.c7('tests').d * 2) + (C.c7('tests').d * 2 === 1 ? ' test' : ' tests') + ' por semana y necesitás 10.</div>';
   h += vTareas(C);
+  h += vSemana(C);
   // las 10 metas y las acciones que las mueven
   const ach = (ids) => '<div class="chips" style="gap:5px">' + ids.map(id => { const t = C.TASKS.find(x => x.id === id); return t ? taskBtn(t, C, true) : ''; }).join('') + '</div>';
-  const M10 = metas(C).map(g => [g.list, g.how, g.p, g.acts, g.extra || '']);
+  const MM = metas(C); const M10 = MM.map(g => [g.list, g.how, g.p, g.acts, g.extra || '']);
+  const pjCol = (st) => st === 'ok' ? '#22C55E' : st === 'no' ? '#EF4444' : '#8a8a8a';
+  const pjTag = (g) => g.pj ? '<span class="m" style="flex:none;font-size:10px;font-weight:700;color:' + pjCol(g.pj.st) + '">' + esc(g.pj.tag) + '</span>' : '';
+  const pjDet = (g) => (g.pj ? '<span class="m" style="font-size:11px;font-weight:700;color:' + pjCol(g.pj.st) + '">📅 ' + esc(g.pj.txt) + '</span>' : '') + (g.need ? '<span class="m" style="font-size:10.5px;color:#d4d4d4">' + esc(g.need) + '</span>' : '') + (g.crit ? '<span class="m" style="font-size:10px;color:#777;line-height:1.45">Cómo se mide: ' + esc(g.crit) + '</span>' : '');
   UI.mOpen = UI.mOpen || {};
-  h += '<div class="card" style="gap:0"><span class="h" style="font-size:18px;font-weight:700;margin-bottom:4px">Mis metas</span>'
-    + M10.map((g, i) => { const op = UI.mOpen[i]; return '<button class="mrow' + (op ? ' op' : '') + '" data-a="meta" data-v="' + i + '"><span class="coin">' + (i + 1) + '</span><span class="nm">' + g[0] + '</span><span class="ar">›</span></button>'
-      + (op ? '<div class="mdet"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1">' + bar('m' + i, g[2] || 0) + '</div><span class="m" style="font-size:11px;font-weight:700">' + (g[2] !== null ? Math.round(Math.max(0, Math.min(100, g[2]))) + '%' : '—') + '</span></div>' + (g[1] ? '<span class="m" style="font-size:10.5px;color:#9a9a9a">' + esc(g[1]) + '</span>' : '') + g[4] + (C.TASKS.some(t => g[3].includes(t.id)) ? ach(g[3]) : '') + '</div>' : ''); }).join('') + '</div>';
+  h += '<div class="card" style="gap:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="h" style="font-size:18px;font-weight:700">Mis metas</span><span class="m" style="font-size:9.5px;color:#8a8a8a">fecha estimada a tu ritmo</span></div>'
+    + M10.map((g, i) => { const op = UI.mOpen[i]; return '<button class="mrow' + (op ? ' op' : '') + '" data-a="meta" data-v="' + i + '"><span class="coin">' + (i + 1) + '</span><span class="nm">' + g[0] + '</span>' + pjTag(MM[i]) + '<span class="ar">›</span></button>'
+      + (op ? '<div class="mdet"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1">' + bar('m' + i, g[2] || 0) + '</div><span class="m" style="font-size:11px;font-weight:700">' + (g[2] !== null ? Math.round(Math.max(0, Math.min(100, g[2]))) + '%' : '—') + '</span></div>' + (g[1] ? '<span class="m" style="font-size:10.5px;color:#9a9a9a">' + esc(g[1]) + '</span>' : '') + pjDet(MM[i]) + g[4] + (C.TASKS.some(t => g[3].includes(t.id)) ? ach(g[3]) : '') + '</div>' : ''); }).join('') + '</div>';
   // calendario
   const y = T.getFullYear(), mo = T.getMonth(); const lead = (new Date(y, mo, 1).getDay() + 6) % 7; const nD = new Date(y, mo + 1, 0).getDate();
   let cal = ''; for (let q = 0; q < lead; q++) cal += '<span></span>';
@@ -373,7 +447,28 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div></div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 29</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 30</div>';
+  return h;
+}
+// barra de la meta principal: USD 30K netos por mes (ganancia de Utmify del mes)
+function g30(small) {
+  const S = D.sync || {}; const v = S.ganMes; const T = todayD(); const dim = new Date(T.getFullYear(), T.getMonth() + 1, 0).getDate(); const left = dim - T.getDate() + 1; const cl = monthClose();
+  const need = v === undefined ? null : Math.max(0, (30000 - v) / left); const pace = v === undefined ? null : v / T.getDate();
+  const top = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="' + (small ? 'm' : 'h') + '" style="font-size:' + (small ? '10.5px' : '18px') + ';font-weight:700' + (small ? ';color:#e5e5e5' : '') + '">' + (small ? 'Meta 30K este mes' : 'Meta: USD 30K netos por mes') + '</span><span class="h" style="font-size:' + (small ? '14px' : '26px') + ';font-weight:700;color:' + (v !== undefined && v < 0 ? '#EF4444' : '#22C55E') + '">' + (v === undefined ? '—' : money(v)) + '</span></div>';
+  const b = '<div style="--c:34,197,94">' + bar(small ? 'g30s' : 'g30', v === undefined ? 0 : Math.max(0, v / 300)) + '</div>';
+  if (v === undefined) return top + b + '<div class="m" style="font-size:10px;color:#8f8f8f">Se llena con la ganancia de Utmify (todos los días a las 8:00).</div>';
+  const info = small ? '<div class="m" style="font-size:10px;color:#bdbdbd">' + Math.max(0, Math.round(v / 300)) + '% · vas a ' + money(pace) + '/día · necesitás ' + money(need) + '/día</div>'
+    : '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' + [['Vas a', money(pace) + '/día', '#fff'], ['Necesitás', money(need) + '/día', pace >= need ? '#22C55E' : '#EF4444'], ['Cerrás en', '~' + money(cl), cl >= 30000 ? '#22C55E' : '#FFB020']].map(x => '<div style="border:1px solid #1a1a1a;background:#0b0b0b;border-radius:10px;padding:8px 10px"><div class="lbl" style="font-size:9px">' + x[0] + '</div><div class="h" style="font-size:15px;font-weight:700;color:' + x[2] + '">' + x[1] + '</div></div>').join('') + '</div><div class="m" style="font-size:10px;color:#8f8f8f">Ganancia neta del mes (Utmify). Necesitás = lo que falta ÷ ' + left + ' días que quedan del mes.</div>';
+  return top + b + info;
+}
+function vSemana(C) {
+  const T = C.T; const monNow = weekOf(T)[0]; if (UI.ws === undefined) UI.ws = T.getDay() === 1 ? 1 : 0; const mon = UI.ws ? addD(monNow, -7) : monNow; const W = weekSum(mon);
+  const arrow = (d) => d === null ? '<span style="color:#666">·</span>' : d > 0.005 ? '<span style="color:#22C55E">▲ ' + Math.round(d * 100) + '</span>' : d < -0.005 ? '<span style="color:#EF4444">▼ ' + Math.round(-d * 100) + '</span>' : '<span style="color:#8a8a8a">= </span>';
+  let h = '<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="h" style="font-size:18px;font-weight:700">Resumen de la semana</span><div class="seg"><button data-a="ws" data-v="0" class="' + (UI.ws ? '' : 'on') + '">Esta</button><button data-a="ws" data-v="1" class="' + (UI.ws ? 'on' : '') + '">Pasada</button></div></div>'
+    + '<div class="m" style="font-size:10.5px;color:#FF7A1A">Lunes ' + W.mon.getDate() + '/' + (W.mon.getMonth() + 1) + ' al domingo ' + W.sun.getDate() + '/' + (W.sun.getMonth() + 1) + ' · comparado con la semana anterior</div>'
+    + '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #1a1a1a;padding-bottom:6px"><span style="font-weight:700">Cumplimiento total</span><span class="m" style="font-size:12px;font-weight:700">' + pc(W.all) + ' ' + arrow(W.all !== null && W.allP !== null ? W.all - W.allP : null) + '</span></div>'
+    + W.areas.map(a => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13.5px;color:rgb(' + AC[a.id] + ');font-weight:600;width:72px">' + a.name + '</span><div style="flex:1;--c:' + AC[a.id] + '">' + bar('ws' + a.id + UI.ws, a.x === null ? 0 : a.x * 100) + '</div><span class="m" style="font-size:11px;width:78px;text-align:right">' + pc(a.x) + ' ' + arrow(a.d) + '</span></div>').join('')
+    + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px">' + [['Testeos', W.tests + ' de 10'], ['Gym', W.gym.d + ' de ' + W.gym.t + ' días'], ['Estudio aviación', hm(W.mins) || '0 min'], ['Clases (vuelo/sim/teo)', String(W.clases)], ['Peso', W.peso === null ? 'sin pesaje' : fmtN(W.peso) + ' kg' + (W.pesoD !== null ? ' (' + (W.pesoD >= 0 ? '+' : '') + fmtN(Math.round(W.pesoD * 10) / 10) + ')' : '')], ['Más floja', W.worst ? GNAME[W.worst.id] : '—']].map(x => '<div style="border:1px solid #1a1a1a;background:#0b0b0b;border-radius:10px;padding:8px 10px"><div class="lbl" style="font-size:9px">' + x[0] + '</div><div class="h" style="font-size:15px;font-weight:700">' + esc(x[1]) + '</div></div>').join('') + '</div></div>';
   return h;
 }
 const goalRow = (l, v, p, id) => '<div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">' + l + '</span><span style="color:#A3A3A3">' + esc(v) + '</span></div><div style="margin-top:5px">' + bar(id, p) + '</div></div>';
@@ -397,9 +492,18 @@ function vNegocio(C) {
   const range = UI.utm === 'hoy' ? 'Hoy · ' + p2(T.getDate()) + '/' + p2(T.getMonth() + 1) + '/' + T.getFullYear() : 'Mes · 01/' + p2(T.getMonth() + 1) + ' → ' + p2(T.getDate()) + '/' + p2(T.getMonth() + 1);
   const S = D.sync || {}; const m = UI.utm === 'hoy' ? (S.utmHoy || {}) : { net: S.utmNetMes, gasto: S.utmGastoMes, gan: S.ganMes, ventas: S.utmVentasMes }; const f$ = (v) => v === undefined || v === null ? '—' : (v < 0 ? '-' : '') + 'USD ' + Math.abs(v).toLocaleString('es-AR', { maximumFractionDigits: 0 });
   const U = [['Facturación', f$(m.net)], ['Gasto en ads', f$(m.gasto)], ['Ganancia', f$(m.gan)], ['ROAS', m.gasto ? (m.net / m.gasto).toFixed(2) : '—'], ['Ventas', m.ventas === undefined ? '—' : String(m.ventas)], ['CPA', m.ventas ? f$(m.gasto / m.ventas) : '—']];
+  const TR = testRows(); const sumF = TR.reduce((a, t) => a + t.fact, 0), sumG = TR.reduce((a, t) => a + (t.gasto || 0), 0);
+  const tabla = '<div class="card" style="gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:18px;font-weight:700">Tabla de testeos</span><span class="m" style="font-size:10px;color:#9a9a9a">' + TR.length + ' tiendas</span></div>'
+    + (TR.length ? '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' + [['Facturado', money(sumF)], ['Gastado', money(sumG)], ['ROAS total', sumG ? (sumF / sumG).toFixed(2).replace('.', ',') : '—']].map(x => '<div style="border:1px solid #1a1a1a;background:#0b0b0b;border-radius:10px;padding:8px 10px"><div class="lbl" style="font-size:9px">' + x[0] + '</div><div class="h" style="font-size:15px;font-weight:700">' + x[1] + '</div></div>').join('') + '</div>'
+      + TR.map(t => { const d = t.c ? new Date(t.c) : null; const op = UI.tOpen === t.n; return '<button class="mrow" style="flex-direction:column;align-items:stretch;gap:3px" data-a="tst" data-v="' + esc(t.n) + '"><span style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="nm" style="font-size:14px">' + esc(t.n) + '</span><span class="m" style="flex:none;font-size:10.5px;font-weight:700;color:' + t.est[1] + '">' + t.est[0] + '</span></span><span class="m" style="font-size:10.5px;color:#bdbdbd;text-align:left">' + (d ? d.getDate() + '/' + (d.getMonth() + 1) + ' · ' : '') + (t.idioma ? t.idioma.toUpperCase() + ' · ' : '') + t.ventas + ' venta' + (t.ventas === 1 ? '' : 's') + ' · ' + money(t.fact) + ' · gasto ' + (t.gasto === null ? '?' : money(t.gasto)) + ' · ROAS ' + (t.roas === null ? '—' : t.roas.toFixed(2).replace('.', ',')) + '</span></button>'
+        + (op ? '<div class="mdet" style="padding-left:0">' + (t.visitas !== undefined ? '<span class="m" style="font-size:10.5px;color:#9a9a9a">' + t.visitas + ' visitas · conversión ' + (t.visitas ? (t.ventas / t.visitas * 100).toFixed(1).replace('.', ',') + '%' : '—') + (t.ventas ? ' · CPA ' + (t.gasto ? money(t.gasto / t.ventas) : '—') : '') + '</span>' : '') + (t.manual ? '<label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Gasto en ads (USD) · no lo pude leer solo, cargalo<input type="number" inputmode="decimal" data-c="gasto" data-k="' + esc(t.n) + '" value="' + esc(D.gastoMan[t.n] ?? '') + '" placeholder="Ej: 35"></label>' : '<span class="m" style="font-size:10px;color:#777">Gasto leído de Meta automáticamente.</span>') + '</div>' : ''); }).join('')
+      : '<div class="m" style="font-size:11px;color:#8f8f8f">Se llena sola con la tarea de las 8:00 (Impultienda + Meta).</div>')
+    + '<div class="m" style="font-size:9.5px;color:#777;line-height:1.5">Estado: ' + TEST_RULES + '</div></div>';
   return head('img/impultienda.png', 'Negocio', '', 'border-radius:12px;object-fit:cover')
+    + '<div class="card" style="border-color:#22C55E;gap:8px">' + g30(false) + '</div>'
     + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Testeos totales</span><span class="h" style="font-size:32px;font-weight:700;color:#22C55E">' + testsTotal() + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Se suma solo: cada tienda nueva en Impultienda con otro producto cuenta como un testeo.</div>' + (() => { const S = D.sync || {}; const v = -500 + (S.holdUsd || 0); return '<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #1f1f1f;padding-top:8px;margin-top:4px"><span style="font-weight:600">Resultado de los testeos</span><span class="h" style="font-size:22px;font-weight:700;color:' + (v < 0 ? '#EF4444' : '#22C55E') + '">' + (v < 0 ? '-' : '+') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR') + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Arrancó en -USD 500 el 13/12 (incluye testeos sin Utmify) y se ajusta solo con la ganancia de Utmify.</div>'; })() + '</div>'
     + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Tests esta semana</span><span class="m" style="font-size:10.5px;color:#FF7A1A">' + (() => { const [a, b] = weekOf(C.T); return 'Lunes ' + a.getDate() + (a.getMonth() !== b.getMonth() ? ' de ' + MESES[a.getMonth()] : '') + ' al domingo ' + b.getDate() + ' de ' + MESES[b.getMonth()]; })() + '</span></span><span class="h" style="font-size:32px;font-weight:700;color:#FF6A00">' + C.tw + '/10</span></div>' + bar('tw', C.tw * 10) + (() => { const [a, b] = weekOf(C.T); const L = testsIn(a, b); return L.length ? '<div style="display:flex;flex-direction:column;gap:3px">' + L.map(t => { const d = dateOf(t.d); return '<div class="m" style="font-size:11px;color:#d4d4d4">' + DIAC[d.getDay()] + ' ' + d.getDate() + ' · ' + esc(t.n) + '</div>'; }).join('') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Todavía ningún producto nuevo esta semana.</div>'; })() + '</div>'
+    + tabla
     + '<div class="card" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="h" style="font-size:18px;font-weight:700">Métricas Utmify</span><div class="seg"><button data-a="utm" data-v="hoy" class="' + (UI.utm === 'hoy' ? 'on' : '') + '">Hoy</button><button data-a="utm" data-v="mes" class="' + (UI.utm === 'mes' ? 'on' : '') + '">Mes</button></div></div>'
     + '<div class="m" style="font-size:10.5px;color:#9a9a9a">' + range + '</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
     + U.map((u, i) => '<div style="border:1px solid #1a1a1a;background:#0b0b0b;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span class="lbl" style="font-size:10px">' + u[0] + '</span><span class="h" style="font-size:22px;font-weight:700;color:' + (i === 2 ? '#FF6A00' : '#fff') + '">' + u[1] + '</span></div>').join('')
@@ -412,11 +516,11 @@ function vFisico(C) {
   h += '<div style="display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none">' + Array.from({ length: 7 }, (_, q) => { const d = addD(T, q); return '<button class="wk' + (q === UI.fisOff ? ' on' : '') + '" data-a="fis" data-v="' + q + '"><span class="m" style="font-size:10px">' + (q ? DIAC[d.getDay()] : 'HOY') + '</span><span class="h" style="font-size:18px;font-weight:700">' + d.getDate() + '</span></button>'; }).join('') + '</div>';
   { const pa = pesoActual(); const isMon = T.getDay() === 1; const nextMon = isMon ? T : addD(T, (8 - T.getDay()) % 7 || 7); const hist = Object.keys(D.peso).filter(k => D.peso[k]).sort().slice(-5);
     h += '<div class="card" style="gap:10px;border-color:' + (isMon && !D.peso[keyOf(T)] ? '#FF6A00' : '#1f1f1f') + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:18px;font-weight:700">Peso</span><span class="h" style="font-size:26px;font-weight:700;color:#FF6A00">' + String(pa).replace('.', ',') + ' kg</span></div>'
-      + '<div style="display:flex;align-items:center;gap:10px"><span class="m" style="font-size:11px;color:#9a9a9a">73</span><div style="flex:1">' + bar('peso', Math.max(0, (pa - 73) / 2 * 100)) + '</div><span class="m" style="font-size:11px;color:#9a9a9a">75</span></div>'
+      + '<div style="display:flex;align-items:center;gap:10px"><span class="m" style="font-size:11px;color:#9a9a9a">' + PESO0 + '</span><div style="flex:1">' + bar('peso', Math.max(0, (pa - PESO0) / (75 - PESO0) * 100)) + '</div><span class="m" style="font-size:11px;color:#9a9a9a">75</span></div>'
       + '<div class="m" style="font-size:11px;color:' + (isMon ? '#FF7A1A' : '#bdbdbd') + '">' + (isMon ? (D.peso[keyOf(T)] ? '✓ Hoy ya te pesaste' : 'Hoy es lunes: pesate en ayunas, después del baño y antes de desayunar') : 'Te pesás 1 vez por semana: el lunes ' + nextMon.getDate() + '/' + (nextMon.getMonth() + 1) + ' en ayunas') + ' · faltan ' + String(Math.max(0, 75 - pa).toFixed(1)).replace('.', ',') + ' kg</div>'
       + (isMon ? '<div style="display:flex;gap:8px;align-items:center"><input id="peso" type="number" inputmode="decimal" step="0.1" data-c="peso" value="' + esc(D.peso[keyOf(T)] || '') + '" placeholder="Peso de hoy" style="font-size:20px;max-width:150px"><span class="m" style="font-size:12px;color:#9a9a9a">kg</span></div>' : '')
-      + '<div class="m" style="font-size:10.5px;color:#8f8f8f">' + hist.map(k => { const d = dateOf(k); return d.getDate() + '/' + (d.getMonth() + 1) + ': ' + String(D.peso[k]).replace('.', ','); }).join(' · ') + '</div></div>';
-    h += '<div class="card slim" style="border-color:#FF6A00"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">Banca máx. estimada</span><span class="h" style="font-size:24px;font-weight:700;color:#FF6A00">' + epley() + ' kg</span></div><span class="m" style="font-size:10px;color:#8f8f8f">Récord: 50 kg × 8 · meta 100 kg</span></div>'; }
+      + chart(pesoPts(), 75, '#FF6A00', 'kg') + (() => { const r = linFit(pesoPts()); return '<div class="m" style="font-size:10.5px;color:#bdbdbd">' + (r === null ? 'La tendencia aparece con 2 pesajes separados por una semana.' : 'Tendencia: ' + (r >= 0 ? '+' : '') + fmtN(Math.round(r * 7 * 100) / 100) + ' kg por semana · ' + needTxt(pa, 75, 'kg', 1)) + '</div>'; })() + '</div>';
+    h += '<div class="card slim" style="border-color:#FF6A00"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">Banca máx. estimada</span><span class="h" style="font-size:24px;font-weight:700;color:#FF6A00">' + epley() + ' kg</span></div><span class="m" style="font-size:10px;color:#8f8f8f">Récord: 50 kg × 8 · meta 100 kg · se calcula con kg × (1 + reps ÷ 30)</span>' + chart(bancaPts(), 100, '#EF4444', 'kg') + (() => { const r = linFit(bancaPts()); return '<div class="m" style="font-size:10.5px;color:#bdbdbd">' + (r === null ? 'La tendencia aparece con 2 sesiones de banca separadas por una semana.' : 'Tendencia: ' + (r >= 0 ? '+' : '') + fmtN(Math.round(r * 7 * 10) / 10) + ' kg por semana') + '</div>'; })() + '</div>'; }
   h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h" style="font-size:18px;font-weight:700">' + (rest ? 'Descanso' : ROUT[sdow][0]) + '</span><span class="m" style="font-size:10.5px;color:#9a9a9a">' + (rest ? DIAS[sdow] : ROUT[sdow][1].length + ' ejercicios') + '</span></div>';
   if (rest) h += '<div class="m" style="font-size:12px;color:#bdbdbd;line-height:1.5">Día de descanso. Tocá otro día arriba para ver y cargar su rutina.</div>';
   else ROUT[sdow][1].forEach(([n, sr]) => {
@@ -564,22 +668,39 @@ function metas(C) {
   const din = ['tests'];
   const S = D.sync || {}; const of = (v, meta, cur) => (cur || 'USD') + ' ' + (v === undefined || v === null ? '—' : Math.round(v).toLocaleString('es-AR')) + ' de ' + meta; const pp = (v, m) => v === undefined || v === null ? null : v / m * 100;
   const setN = SETUP.filter(s => D.checks.setup[s[0]]).length;
+  const T0 = todayD(), dom = T0.getDate(); const gd = S.ganMes !== undefined ? S.ganMes / dom : null;
+  const rImp = rateHist('imp', S.impTotal) ?? (S.impMes !== undefined ? S.impMes / dom : null);
+  const rUtm = rateHist('utm', S.utmTotal) ?? (S.utmNetMes !== undefined ? S.utmNetMes / dom : null);
+  const rHold = rateHist('hold', S.holdUsd) ?? gd;
+  const utmR = S.utmTotal === undefined ? undefined : S.utmTotal * 5.5;
+  const CR_D = 'Ritmo = lo que sumaste por día (últimos 7 a 30 días con datos de Utmify/Impultienda; mientras no haya historial, el promedio de este mes). Fecha = lo que falta ÷ ritmo.';
+  const pz = pesoPts(), bz = bancaPts(), lr = lessonsRate();
+  const PJ = {
+    m30: proj30(),
+    utm: reach(utmR, 1e6, rUtm === null ? null : rUtm * 5.5), i200: reach(S.impTotal, 2e5, rImp), i500: reach(S.impTotal, 5e5, rImp), i1m: reach(S.impTotal, 1e6, rImp),
+    depto: D.checks.depto ? reach(1, 1, 0) : reach(S.holdUsd, 70000, rHold), auto: reach(S.holdUsd, 100000, rHold),
+    peso: reach(pesoA, 75, linFit(pz), 'Necesito 2 pesajes de lunes separados por una semana'),
+    banca: reach(ep, 100, linFit(bz), 'Necesito 2 sesiones de press banca separadas por una semana'),
+    piloto: reach(sd, SYL.length, lr.perDay)
+  };
+  const NEED = { utm: '', i200: needTxt(S.impTotal, 2e5, 'USD'), i500: '', i1m: '', depto: needTxt(S.holdUsd, 70000, 'USD'), auto: needTxt(S.holdUsd, 100000, 'USD'), peso: needTxt(pesoA, 75, 'kg', 1), banca: needTxt(ep, 100, 'kg', 1), piloto: needTxt(sd, SYL.length, 'lecciones', 1) };
+  const CRIT = { m30: 'Cierre del mes = ganancia de Utmify ÷ días que pasaron × días del mes. La fecha sale de cuánto crece la ganancia de un mes al otro.', utm: CR_D + ' Reales = dólares × 5,5.', i200: CR_D, i500: CR_D, i1m: CR_D, depto: CR_D + ' Usa la ganancia (profit) que vas holdeando.', auto: CR_D + ' Usa la ganancia (profit) que vas holdeando.', peso: 'Tendencia de tus pesajes de los lunes: cuántos kg subís por semana. Fecha = kg que faltan ÷ ese ritmo.', banca: 'Tendencia de tu banca máxima estimada en cada sesión (kg × (1 + reps ÷ 30)). Fecha = kg que faltan ÷ ritmo.', piloto: 'Lecciones terminadas en las últimas 8 semanas (' + lr.n + ') = ' + fmtN(Math.round(lr.n / 8 * 10) / 10) + ' por semana. Fecha = lecciones que faltan ÷ ritmo.', viaje: 'Se mide tildando cuando viajás.', setup: 'Se mide tildando cada compra.', ig: 'Sin medición: llega como consecuencia de las otras metas.' };
   const tick = (k, label, on) => { on = on === undefined ? label.startsWith('✓') : on; return '<button class="chip' + (on ? ' on' : '') + '" style="min-height:34px;font-size:10.5px;padding:0 10px;--c:' + AC.dinero + '" data-a="chk" data-v="' + k + '">' + esc(label) + '</button>'; };
   return [
-    { name: '30K / mes', sub: 'meta principal', hub: 'dinero', list: 'USD 30k netos por mes', how: of(S.ganMes, '30.000') + ' este mes', p: pp(S.ganMes, 30000), acts: din },
-    { name: 'Placa Utmify', sub: '1M reales', hub: 'dinero', list: 'Placa Utmify 1M de reales', how: of(S.utmTotal === undefined ? undefined : S.utmTotal * 5.5, '1.000.000', 'R$') + ' (aprox., dólar a 5,5 reales)', p: pp(S.utmTotal === undefined ? undefined : S.utmTotal * 5.5, 1e6), acts: din },
-    { name: 'Placa 200K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 200K', how: of(S.impTotal, '200.000'), p: pp(S.impTotal, 2e5), acts: din },
-    { name: 'Placa 500K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 500K', how: of(S.impTotal, '500.000'), p: pp(S.impTotal, 5e5), acts: din },
-    { name: 'Placa 1M', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 1M', how: of(S.impTotal, '1.000.000'), p: pp(S.impTotal, 1e6), acts: din },
-    { name: 'Viaje a EE.UU.', sub: 'Miami 2027', hub: 'dinero', list: 'Viaje a Miami 2027', how: 'Se tilda cuando lo hacés', p: D.checks.viaje ? 100 : 0, acts: din, extra: '<div class="chips">' + tick('viaje', D.checks.viaje ? '✓ Viaje hecho' : '○ Tildar cuando viaje') + '</div>' },
-    { name: 'Setup comprado', sub: setN + '/' + SETUP.length + ' comprado', hub: 'dinero', list: 'Setup completo comprado', how: setN + ' de ' + SETUP.length + ' cosas compradas', p: setN / SETUP.length * 100, acts: din, extra: '<div class="chips" style="gap:5px">' + SETUP.map(s => tick('setup.' + s[0], (D.checks.setup[s[0]] ? '✓ ' : '○ ') + s[1], D.checks.setup[s[0]])).join('') + '</div>' },
-    { name: 'Depto propio', sub: 'con 70K holdeado', hub: 'dinero', list: 'Depto propio', how: 'Se hace con USD 70K de profit holdeado (Utmify). Holdeado: ' + usd(Math.max(0, S.holdUsd || 0)) + ' de 70.000', p: D.checks.depto ? 100 : Math.max(0, S.holdUsd || 0) / 700, acts: din, extra: '<div class="chips">' + tick('depto', D.checks.depto ? '✓ Ya vivo solo' : '○ Tildar cuando te mudes') + '</div>' },
-    { name: '208 GT negro', sub: '(solo con 100K holdeado)', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', how: 'Se compra con USD 100K holdeados. Holdeado: ' + usd(S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) + ' (desde el 13/12, suma la ganancia de Utmify)', p: Math.max(0, S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) / 1000, acts: din },
-    { name: '75 kg', sub: pesoA + ' kg hoy', hub: 'fisico', list: 'Pesar 75 kg', how: 'Peso: ' + pesoA + ' kg → 75 kg (arrancaste en 73 el 13/12)', p: Math.max(0, (pesoA - 73) / 2 * 100), acts: ['desayuno', 'almuerzo', 'merienda', 'cena', 'sueno'] },
-    { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: Math.max(0, (ep - 63) / 37 * 100), acts: ['gym'] },
-    { name: 'Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', hub: 'aviacion', list: 'Licencia de piloto privado', how: sd + ' de ' + SYL.length + ' lecciones del syllabus', p: sd / SYL.length * 100, acts: ['avia'] },
-    { name: 'Marca 10K IG', sub: 'consecuencia', hub: 'personal', list: 'Marca personal 10K en IG', how: 'Llega como consecuencia de las otras metas', p: null, acts: ['leer', 'clase'], cons: true }
-  ];
+    { name: '30K / mes', sub: 'meta principal', hub: 'dinero', list: 'USD 30k netos por mes', id: 'm30', how: of(S.ganMes, '30.000') + ' este mes', p: pp(S.ganMes, 30000), acts: din },
+    { name: 'Placa Utmify', sub: '1M reales', hub: 'dinero', list: 'Placa Utmify 1M de reales', id: 'utm', how: of(S.utmTotal === undefined ? undefined : S.utmTotal * 5.5, '1.000.000', 'R$') + ' (aprox., dólar a 5,5 reales)', p: pp(S.utmTotal === undefined ? undefined : S.utmTotal * 5.5, 1e6), acts: din },
+    { name: 'Placa 200K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 200K', id: 'i200', how: of(S.impTotal, '200.000'), p: pp(S.impTotal, 2e5), acts: din },
+    { name: 'Placa 500K', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 500K', id: 'i500', how: of(S.impTotal, '500.000'), p: pp(S.impTotal, 5e5), acts: din },
+    { name: 'Placa 1M', sub: 'Impultienda', hub: 'dinero', list: 'Placa Impultienda USD 1M', id: 'i1m', how: of(S.impTotal, '1.000.000'), p: pp(S.impTotal, 1e6), acts: din },
+    { name: 'Viaje a EE.UU.', sub: 'Miami 2027', hub: 'dinero', list: 'Viaje a Miami 2027', id: 'viaje', how: 'Se tilda cuando lo hacés', p: D.checks.viaje ? 100 : 0, acts: din, extra: '<div class="chips">' + tick('viaje', D.checks.viaje ? '✓ Viaje hecho' : '○ Tildar cuando viaje') + '</div>' },
+    { name: 'Setup comprado', sub: setN + '/' + SETUP.length + ' comprado', hub: 'dinero', list: 'Setup completo comprado', id: 'setup', how: setN + ' de ' + SETUP.length + ' cosas compradas', p: setN / SETUP.length * 100, acts: din, extra: '<div class="chips" style="gap:5px">' + SETUP.map(s => tick('setup.' + s[0], (D.checks.setup[s[0]] ? '✓ ' : '○ ') + s[1], D.checks.setup[s[0]])).join('') + '</div>' },
+    { name: 'Depto propio', sub: 'con 70K holdeado', hub: 'dinero', list: 'Depto propio', id: 'depto', how: 'Se hace con USD 70K de profit holdeado (Utmify). Holdeado: ' + usd(Math.max(0, S.holdUsd || 0)) + ' de 70.000', p: D.checks.depto ? 100 : Math.max(0, S.holdUsd || 0) / 700, acts: din, extra: '<div class="chips">' + tick('depto', D.checks.depto ? '✓ Ya vivo solo' : '○ Tildar cuando te mudes') + '</div>' },
+    { name: '208 GT negro', sub: '(solo con 100K holdeado)', hub: 'dinero', list: 'Auto: Peugeot 208 GT negro', id: 'auto', how: 'Se compra con USD 100K holdeados. Holdeado: ' + usd(S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) + ' (desde el 13/12, suma la ganancia de Utmify)', p: Math.max(0, S.holdUsd !== undefined ? S.holdUsd : D.hold.usd) / 1000, acts: din },
+    { name: '75 kg', sub: pesoA + ' kg hoy', hub: 'fisico', list: 'Pesar 75 kg', id: 'peso', how: 'Peso: ' + pesoA + ' kg → 75 kg (arrancaste en ' + PESO0 + ' el 13/12)', p: Math.max(0, (pesoA - PESO0) / (75 - PESO0) * 100), acts: ['desayuno', 'almuerzo', 'merienda', 'cena', 'sueno'] },
+    { name: '100 kg banca', sub: 'máx. ' + ep + ' kg', hub: 'fisico', list: '100 kg en press banca', id: 'banca', how: 'Banca máx. estimada: ' + ep + ' kg → 100 kg', p: Math.max(0, (ep - 63) / 37 * 100), acts: ['gym'] },
+    { name: 'Piloto privado', sub: sd + '/' + SYL.length + ' lecciones', hub: 'aviacion', list: 'Licencia de piloto privado', id: 'piloto', how: sd + ' de ' + SYL.length + ' lecciones del syllabus', p: sd / SYL.length * 100, acts: ['avia'] },
+    { name: 'Marca 10K IG', sub: 'consecuencia', hub: 'personal', list: 'Marca personal 10K en IG', id: 'ig', how: 'Llega como consecuencia de las otras metas', p: null, acts: ['leer', 'clase'], cons: true }
+  ].map(g => Object.assign(g, { pj: PJ[g.id] || null, need: NEED[g.id] || '', crit: CRIT[g.id] || '' }));
 }
 function mapData(C) {
   const sd = SYL.filter(s => sylDone(s[0])).length;
@@ -642,6 +763,8 @@ const A = {
   sblink: () => sbLink(),
   fis: (v) => { UI.fisOff = +v; render(); },
   utm: (v) => { UI.utm = v; render(); },
+  ws: (v) => { UI.ws = +v; render(); },
+  tst: (v) => { UI.tOpen = UI.tOpen === v ? null : v; render(); },
   agq: (v) => { UI.agText = v; UI.agOpen = true; render(); const el = document.getElementById('agt'); if (el) el.focus(); },
   agadd: () => { const t = document.getElementById('agt').value.trim(); if (!t) return; D.agenda = D.agenda || []; D.agenda.push({ id: Date.now().toString(36), t, f: document.getElementById('agf').value || keyOf(UI.view ? dateOf(UI.view) : todayD()), h: document.getElementById('agh').value || '' }); UI.agText = ''; UI.agOpen = false; save(); render(); },
   agdel: (id) => { D.agenda = (D.agenda || []).filter(a => a.id !== id); save(); render(); },
@@ -662,11 +785,20 @@ function sndTick() { const a = sndCtx(); if (!a) return; const t = a.currentTime
 function sndDone() { const a = sndCtx(); if (!a) return; const t = a.currentTime + 0.02; const out = a.createGain(); out.gain.value = 0.35; out.connect(a.destination);
   [[1318.5, 0], [1975.5, 0.09], [2637, 0.18]].forEach(([f, dt], i) => { [1, 2.01].forEach((m, j) => { const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.value = f * m; const st = t + dt; const v = (j ? 0.05 : 0.22) * (i === 2 ? 0.7 : 1); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(v, st + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.7); o.connect(g).connect(out); o.start(st); o.stop(st + 0.75); }); }); }
 const doneScore = () => { let n = D.log.length; [UI.view, keyOf(todayD())].forEach(k => { const r = D.days[k] || {}; for (const x in r) if ((r[x] === true && !/_fail$|_no$/.test(x)) || (x === 'tests' && +r[x] > 0)) n += x === 'tests' ? +r[x] : 1; }); for (const x in D.checks.setup) if (D.checks.setup[x]) n++; if (D.checks.viaje) n++; if (D.checks.depto) n++; return n; };
-document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('button,summary,.mrow,select'); if (b && !b.disabled) { try { sndTick(); } catch (er) {} } }, { passive: true });
+// iPhone: Safari solo deja arrancar el audio al SOLTAR el dedo (touchend/click), no al apoyarlo.
+// Destrabamos el audio en el primer toque completo con un sonido mudo, y desde ahí el clic suena siempre.
+function sndUnlock() { const a = sndCtx(); if (!a || SND.ok) return; try { const b = a.createBuffer(1, 1, 22050); const s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); } catch (er) {} if (a.state === 'running') SND.ok = true; else a.resume().then(() => { SND.ok = true; }).catch(() => {}); }
+['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { sndUnlock(); } catch (er) {} }, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SND.ctx) { SND.ok = false; } });
+const tapEl = (e) => { const b = e.target.closest && e.target.closest('button,summary,.mrow,select,.lk'); return b && !b.disabled ? b : null; };
+// con el audio destrabado suena al apoyar el dedo (más rápido); si todavía no, suena al soltarlo
+document.addEventListener('pointerdown', (e) => { if (!SND.ok || !tapEl(e)) return; try { sndTick(); SND.tk = Date.now(); } catch (er) {} }, { passive: true });
+document.addEventListener('click', (e) => { if (!tapEl(e) || Date.now() - (SND.tk || 0) < 600) return; try { sndTick(); } catch (er) {} }, { capture: true });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (!f) return; const s0 = doneScore(); f(b.dataset.v); if (doneScore() > s0) { try { sndDone(); } catch (er) {} } });
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.c === 'hrs') { D.hrs = el.value; save(); }
+  if (el.dataset.c === 'gasto') { D.gastoMan[el.dataset.k] = el.value; save(); render(); }
   if (el.dataset.c === 'tests' && el.value) { const r = D.days[UI.view] = D.days[UI.view] || {}; const s0 = doneScore(); r.tests = +el.value; save(); render(); if (doneScore() > s0) { try { sndDone(); } catch (er) {} } }
   if (el.dataset.c === 'nota') { const k = keyOf(todayD()); const r = D.days[k] = D.days[k] || {}; r.nota = el.value.trim(); save(); }
   if (el.dataset.c === 'peso') { D.peso[keyOf(todayD())] = el.value; save(); render(); }
@@ -758,7 +890,8 @@ async function sbPull() {
   try {
     const r = await sbCall('panel_get'); r.app = await unseal(r.app); r.sync = await unseal(r.sync);
     if (r.sync) D.sync = r.sync;
-    if (r.app && (r.app.savedAt || 0) > (D.savedAt || 0)) { const s = D.sync; D = r.app; D.sync = s; }
+    if (r.app && (r.app.savedAt || 0) > (D.savedAt || 0)) { const s = D.sync; D = r.app; D.sync = s; fixD(); }
+    snapHist();
     localStorage.setItem(KEY, JSON.stringify(D)); SB.st = 'ok'; render();
     if (!r.app || (D.savedAt || 0) > (r.app.savedAt || 0)) sbPush();
   } catch (e) { SB.st = e.message === '400' ? 'llave' : 'sin red'; }
