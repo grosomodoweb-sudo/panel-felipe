@@ -211,7 +211,7 @@ if (!D.hold) D.hold = { desde: '2026-12-13', usd: 0 };
 const SETUP = [['mac', 'MacBook Pro 16'], ['monitor', 'Monitor curvo'], ['silla', 'Silla'], ['escritorio', 'Escritorio'], ['watch', 'Apple Watch Ultra'], ['osmo', 'DJI Osmo Pocket'], ['ropa', 'Ropa']];
 const usd = (n) => 'USD ' + Math.round(n).toLocaleString('es-AR');
 // 14/12: Felipe confirmó que pesa 63 kg (el 73 del 13/12 era un error de carga). Se aplica también a lo que baja de la nube.
-function fixD() { D.peso = D.peso || {}; if (!D.v4) { if (!D.peso['2026-12-13']) D.peso['2026-12-13'] = '63'; D.v4 = 1; } if (!D.v5) { if (D.peso['2026-12-13'] === '73') D.peso['2026-12-13'] = '63'; D.v5 = 1; } D.hist = D.hist || {}; D.gastoMan = D.gastoMan || {}; D.pautado = D.pautado || {}; }
+function fixD() { D.peso = D.peso || {}; if (!D.v4) { if (!D.peso['2026-12-13']) D.peso['2026-12-13'] = '63'; D.v4 = 1; } if (!D.v5) { if (D.peso['2026-12-13'] === '73') D.peso['2026-12-13'] = '63'; D.v5 = 1; } D.hist = D.hist || {}; D.gastoMan = D.gastoMan || {}; D.pautado = D.pautado || {}; D.campMap = D.campMap || {}; }
 fixD();
 const PESO0 = 63;
 if (!D.v3) { const w = D.wlog['2026-12-12|Press banca']; if (w && w.kg === '55' && w.reps === '8') delete D.wlog['2026-12-12|Press banca']; D.bancaBase = { kg: 50, reps: 8 }; D.v3 = 1; }
@@ -313,12 +313,19 @@ function chart(pts, goal, col, unit) {
 // ---------- testeos: tabla con resultados (la llena la tarea diaria con Impultienda + Meta/Utmify) ----------
 const TEST_RULES = '🏆 Ganador: ROAS 2 o más y 3 ventas o más · ✅ Rentable: ROAS 1 o más · ❌ Pérdida: ROAS menor a 1 · 🗑 Descartar: gastó USD 40 o más sin ventas · ⏳ En prueba: el resto · ⏸ Sin pautar: no cuenta como testeo. Ganador y Rentable solo con el gasto real cargado (Meta no deja leer tu cuenta principal: lo que trae solo es un mínimo).';
 D.pautado = D.pautado || {};
+// campañas de la cuenta principal (las lee el robot de GitHub cada hora): se asignan solas si el nombre trae el producto, o a mano
+function campsOf() {
+  const L = ((D.sync || {}).metaCamps || []); const st = ((D.sync || {}).tests || []).map(t => ({ k: normN(t.n), w: String(t.n).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(x => x.length >= 4 && !['plan', 'dias', 'reto', 'metodo', 'curso'].includes(x)) }));
+  return L.map(c => { const man = D.campMap[c.id]; if (man !== undefined) return Object.assign({}, c, { store: man || null, man: 1 }); const cn = String(c.n).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ' '); let best = null, bs = 0; st.forEach(x => { const sc = x.w.filter(w => cn.includes(w)).length; if (sc > bs) { bs = sc; best = x.k; } }); return Object.assign({}, c, { store: bs ? best : null }); });
+}
 // gasto que trae Meta = mínimo (no lee la cuenta principal); el que cargás vos = real
 function testRows() {
   const by = {};
   ((D.sync || {}).tests || []).forEach(t => { const k = normN(t.n); const o = by[k]; if (!o) by[k] = Object.assign({}, t, { k }); else { o.ventas = (+o.ventas || 0) + (+t.ventas || 0); o.fact = (+o.fact || 0) + (+t.fact || 0); o.visitas = (+o.visitas || 0) + (+t.visitas || 0); if (t.gasto !== null && t.gasto !== undefined) o.gasto = (+o.gasto || 0) + +t.gasto; if (t.c < o.c) { o.c = t.c; o.n = t.n; } o.arch = o.arch && t.arch; } });
+  const CM = campsOf();
   return Object.values(by).map(t => {
-    const gm = D.gastoMan[t.n] ?? D.gastoMan[t.k]; const real = gm !== undefined && gm !== '' ? parseFloat(gm) : null; const auto = t.gasto !== null && t.gasto !== undefined ? +t.gasto : null;
+    const mine = CM.filter(c => c.store === t.k); const cs = mine.reduce((a, c) => a + c.s, 0);
+    const gm = D.gastoMan[t.n] ?? D.gastoMan[t.k]; const real = gm !== undefined && gm !== '' ? parseFloat(gm) : null; const auto0 = t.gasto !== null && t.gasto !== undefined ? +t.gasto : null; const auto = auto0 === null && !mine.length ? null : (auto0 || 0) + cs;
     const gasto = real !== null ? real : auto; const fact = +t.fact || 0, ventas = +t.ventas || 0; const roas = gasto ? fact / gasto : null; const exact = real !== null;
     const paut = D.pautado[t.k] === true || (D.pautado[t.k] !== false && (gasto > 0 || t.c < '2026-12-14'));
     let e = ['⏳ En prueba', '#FFB020'];
@@ -329,7 +336,7 @@ function testRows() {
     else if (exact && roas >= 1) e = ['✅ Rentable', '#22C55E'];
     else if (!exact && ventas) e = ['⚠️ Cargá el gasto real', '#FFB020'];
     else if (t.arch) e = ['⛔ Cerrado', '#8a8a8a'];
-    return Object.assign({}, t, { gasto, auto, real, exact, fact, ventas, roas, est: e, paut });
+    return Object.assign({}, t, { gasto, auto, real, exact, fact, ventas, roas, est: e, paut, camps: mine });
   }).sort((a, b) => (a.c < b.c ? 1 : -1));
 }
 // ---------- resumen de la semana ----------
@@ -467,7 +474,7 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div></div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 33</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 34</div>';
   return h;
 }
 // barra de la meta principal: USD 30K netos por mes (ganancia de Utmify del mes)
@@ -522,7 +529,9 @@ function vNegocio(C) {
           + '<label class="lbl" style="display:flex;flex-direction:column;gap:3px;font-size:10px">Gasto real en ads (USD)' + (t.auto !== null ? ' · Meta leyó al menos ' + money(t.auto) : '') + '<input type="number" inputmode="decimal" data-c="gasto" data-k="' + esc(t.n) + '" value="' + esc(t.real ?? '') + '" placeholder="Ej: 120"></label>'
           + '<button class="chip' + (t.paut ? ' on' : '') + '" style="min-height:36px;font-size:11px;align-self:flex-start" data-a="paut" data-v="' + esc(t.k) + '">' + (t.paut ? '✓ Pautado: cuenta como testeo' : '○ Ya la pauté') + '</button></div>' : ''); }).join('')
       : '<div class="m" style="font-size:11px;color:#8f8f8f">Se llena sola con la tarea de las 8:00 (Impultienda + Meta).</div>')
-    + (UI.tbl ? '<div class="m" style="font-size:9.5px;color:#777;line-height:1.5">' + TEST_RULES + '</div>' : '') + '</div>';
+    + (UI.tbl ? (() => { const CM = campsOf(); const sin = CM.filter(c => !c.store && !(c.man && D.campMap[c.id] === '')); const S = D.sync || {}; if (!CM.length) return ''; const opts = (sel) => '<option value="">Elegí la tienda…</option>' + TR.map(t => '<option value="' + esc(t.k) + '"' + (sel === t.k ? ' selected' : '') + '>' + esc(t.n) + '</option>').join('') + '<option value="-">No es un testeo</option>';
+        return '<details class="fold"' + (sin.length ? ' open' : '') + '><summary><span style="color:' + (sin.length ? '#FFB020' : '#A3A3A3') + ';font-weight:700">Campañas de Meta' + (sin.length ? ' · ' + sin.length + ' sin asignar' : ' · todas asignadas') + '</span><span class="ar">›</span></summary><div class="m" style="font-size:10px;color:#8f8f8f;line-height:1.5;margin-bottom:4px">Cuenta principal, desde el 01/11 · se actualiza cada hora' + (S.metaAt ? ' (última: ' + new Date(S.metaAt).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '. Tip: si la campaña lleva el nombre del producto, se asigna sola.</div>'
+          + CM.slice().sort((a, b) => (a.store ? 1 : 0) - (b.store ? 1 : 0) || b.s - a.s).map(c => '<div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid #1a1a1a;padding:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:600">' + esc(c.n) + '</span><span class="m" style="font-size:11px;font-weight:700;flex:none">' + money(c.s) + '</span></div><select data-c="camp" data-k="' + esc(c.id) + '" style="height:38px;font-size:13px">' + opts(D.campMap[c.id] === '-' ? '-' : c.store) + '</select></div>').join('') + '</details>'; })() + '<div class="m" style="font-size:9.5px;color:#777;line-height:1.5">' + TEST_RULES + '</div>' : '') + '</div>';
   return head('img/impultienda.png', 'Negocio', '', 'border-radius:12px;object-fit:cover')
     + '<div class="card" style="border-color:#22C55E;gap:8px">' + g30(false) + '</div>'
     + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Testeos totales</span><span class="h" style="font-size:32px;font-weight:700;color:#22C55E">' + testsTotal() + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Cuenta cuando el producto ya está pautado (tiene campaña con gasto o lo marcaste «Ya la pauté» en la tabla).</div>' + (() => { const S = D.sync || {}; const v = -500 + (S.holdUsd || 0); return '<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #1f1f1f;padding-top:8px;margin-top:4px"><span style="font-weight:600">Resultado de los testeos</span><span class="h" style="font-size:22px;font-weight:700;color:' + (v < 0 ? '#EF4444' : '#22C55E') + '">' + (v < 0 ? '-' : '+') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR') + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Arrancó en -USD 500 el 13/12 (incluye testeos sin Utmify) y se ajusta solo con la ganancia de Utmify.</div>'; })() + '</div>'
@@ -865,6 +874,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.c === 'hrs') { D.hrs = el.value; save(); }
+  if (el.dataset.c === 'camp') { D.campMap[el.dataset.k] = el.value === '-' ? '' : el.value; save(); render(); }
   if (el.dataset.c === 'gasto') { D.gastoMan[el.dataset.k] = el.value; save(); render(); }
   if (el.dataset.c === 'tests' && el.value) { const r = D.days[UI.view] = D.days[UI.view] || {}; const s0 = doneScore(); r.tests = +el.value; save(); render(); if (doneScore() > s0) { try { sndDone(); } catch (er) {} } }
   if (el.dataset.c === 'nota') { const k = keyOf(todayD()); const r = D.days[k] = D.days[k] || {}; r.nota = el.value.trim(); save(); }
