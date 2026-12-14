@@ -249,7 +249,10 @@ function stats(from, to) {
   const ps = Object.keys(g).map(k => g[k].d / g[k].t);
   return { g, cnt, all: ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null };
 }
-const level = (x, tr) => x === null ? 4 : (x < 0.4 || tr <= -0.3) ? 3 : x >= 0.8 ? 0 : x >= 0.6 ? 1 : 2;
+// Rumbo: promedio de tus días cumplidos (últimos 7). Hoy cuenta solo si ya sube el promedio (el día no terminó).
+// ≥75 % Directo · ≥55 % Desviando · ≥35 % Frenando · menos Para atrás. Si bajaste 20 puntos o más contra la semana anterior, baja un escalón (nunca más de uno).
+const lvBase = (x) => x >= 0.75 ? 0 : x >= 0.55 ? 1 : x >= 0.35 ? 2 : 3;
+const level = (x, tr) => x === null ? 4 : Math.min(3, lvBase(x) + (tr !== null && tr <= -0.2 ? 1 : 0));
 const pc = (x) => x === null || x === undefined ? '—' : Math.round(x * 100) + '%';
 function minsWeek(ref) { let n = 0; for (let i = 0; i < 7; i++) { const r = D.days[keyOf(addD(ref, -i))]; if (r && r.avia) n += +r.avia_min || 0; } return n; }
 // Un testeo = un producto nuevo: cada tienda nueva de Impultienda con nombre distinto (la lista la trae la tarea diaria).
@@ -357,8 +360,16 @@ function calc() {
   const done = D.days[UI.view] || {}; const TASKS = tasksFor(VD.getDay(), done);
   const doneN = TASKS.reduce((a, t) => a + tv(done, t.id), 0); const dayPct = Math.max(0, Math.round(doneN / TASKS.length * 100));
   const S7 = stats(addD(T, -6), T), SP = stats(addD(T, -13), addD(T, -7)), S30 = stats(addD(T, -29), T);
-  const trend = (S7.all !== null && SP.all !== null) ? S7.all - SP.all : 0;
-  const st = level(S7.all, trend);
+  // días medidos: pasados (desde que usás la app) + hoy solo si ya suma
+  const pd = []; for (let i = 1; i <= 6; i++) { const k = keyOf(addD(T, -i)); if (isVac(k) || k < D.start) continue; const p = pctOf(k); if (p !== undefined) pd.push(p); }
+  const pdP = []; for (let i = 7; i <= 13; i++) { const k = keyOf(addD(T, -i)); if (isVac(k) || k < D.start) continue; const p = pctOf(k); if (p !== undefined) pdP.push(p); }
+  const avg = (L) => L.length ? L.reduce((a, b) => a + b, 0) / L.length / 100 : null;
+  const tp0 = pctOf(keyOf(T)); const past = avg(pd); const withT = avg(pd.concat(tp0 !== undefined ? [tp0] : []));
+  const r7 = past === null ? (tp0 !== undefined ? tp0 / 100 : null) : Math.max(past, withT);
+  const rP = pdP.length >= 4 ? avg(pdP) : null; const trend = r7 !== null && rP !== null ? r7 - rP : null;
+  const nDias = pd.length + (tp0 !== undefined ? 1 : 0);
+  const st = nDias < 3 ? 4 : level(r7, trend);
+  const rumbo = { r7, rP, trend, nDias };
   const c7 = (id) => S7.cnt[id] || { d: 0, t: 0 };
   const meals7 = MEALS.reduce((a, m) => { const c = c7(m.id); return { d: a.d + c.d, t: a.t + c.t }; }, { d: 0, t: 0 });
   const tw = testsWeek(T);
@@ -383,7 +394,7 @@ function calc() {
   else if (pendAny) corr = (worst && worst.lv > 0 ? 'Más floja: ' + GNAME[worst.id] + '. Hoy: ' : 'Hoy: ') + pendAny.short;
   let racha = 0; let d = (pctOf(keyOf(T)) || 0) >= 70 ? T : addD(T, -1);
   while ((pctOf(keyOf(d)) || 0) >= 70) { racha++; d = addD(d, -1); }
-  return { T, VD, isToday, TASKS, done, doneN, dayPct, S7, SP, S30, st, blocks, corr, racha, tw, c7 };
+  return { T, VD, isToday, TASKS, done, doneN, dayPct, S7, SP, S30, st, rumbo, blocks, corr, racha, tw, c7 };
 }
 
 // ---------- vistas ----------
@@ -440,6 +451,7 @@ function vInicio(C) {
     + '<div style="flex:1;min-width:0"><div class="lbl" style="font-size:9.5px">Rumbo</div><div class="h" style="font-size:18px;font-weight:700;color:#FF6A00;line-height:1.05">' + NAMES[C.st] + '</div></div>'
     + '<div class="h" style="font-size:20px;font-weight:700">' + C.dayPct + '%</div></div>'
     + bar('day', C.dayPct)
+    + '<div class="m" style="font-size:10px;color:#8f8f8f;line-height:1.5;margin-top:6px">' + (C.rumbo.nDias < 3 ? 'El rumbo se mide con 3 días o más de uso (llevás ' + C.rumbo.nDias + '). El % es lo que cumpliste hoy.' : 'Rumbo = promedio de tus últimos 7 días: ' + pc(C.rumbo.r7) + (C.rumbo.trend !== null ? ' (' + (C.rumbo.trend >= 0 ? '+' : '') + Math.round(C.rumbo.trend * 100) + ' vs semana anterior)' : '') + '. 75 %+ Directo · 55 %+ Desviando · 35 %+ Frenando · menos, Para atrás. El % de la derecha es solo hoy.') + '</div>'
     + '<div class="m" style="font-size:10.5px;line-height:1.4;color:#d4d4d4"><span style="color:#FF6A00;font-weight:700">›</span> ' + esc(C.corr) + '</div></div>';
   if (isVac(UI.view)) h += '<div class="card" style="border-color:#22C55E;gap:6px"><span class="h" style="font-size:18px;font-weight:700;color:#22C55E">🌴 De vacaciones</span><span class="m" style="font-size:12px;color:#d4d4d4">Del 9 al 16 de enero. Días justificados: no restan en el rumbo ni en las rachas.</span></div>';
   else C.blocks.forEach(g => {
@@ -475,7 +487,7 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div></div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 35</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 36</div>';
   return h;
 }
 // barra de la meta principal: USD 30K netos por mes (ganancia de Utmify del mes)
