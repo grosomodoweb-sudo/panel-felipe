@@ -72,7 +72,6 @@ function rutina(app, art) {
   const U = ((app._sync || {}).utmHoy); const money = (v) => (v < 0 ? '-' : '+') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR');
   const dia = () => U ? (U.gan >= 0 ? '✅ ' : '❌ ') + 'Vas ' + money(U.gan) + ' hoy · gastaste USD ' + Math.round(U.gasto) + ' · ' + U.ventas + ' venta' + (U.ventas === 1 ? '' : 's') + ' · facturaste USD ' + Math.round(U.net) + ' (Utmify)' : 'Sin datos de Utmify todavía.';
   at(13, 0, 'dia13', dia()); at(23, 0, 'dia23', dia());
-  at(21, 5, 'semana', 'Tu resumen de la semana está listo: abrí Inicio → Resumen de la semana.', dow === 0);
   return L.filter(x => x.min <= hm).map(x => ({ ...x, cat: /\|dia(13|23)$/.test(x.id) ? 'dia' : 'rutina' }));
 }
 
@@ -112,6 +111,8 @@ if (cmd === 'add') {
     aviacion: { ultimas_clases: (app.log || []).filter(l => l.f).sort((a, b) => a.f < b.f ? 1 : -1).slice(0, 6), horas_totales: app.hrs || 'sin cargar' },
     plata_utmify: { hoy: sync.utmHoy, ganancia_mes: sync.ganMes, gasto_mes: sync.utmGastoMes, neto_mes: sync.utmNetMes, ventas_mes: sync.utmVentasMes, holdeado_desde_13_12: sync.holdUsd, actualizado: sync.utmAt },
     impultienda: { total_usd: sync.impTotal, mes_usd: sync.impMes }, testeos: (sync.tests || []).map(t => ({ n: t.n, creada: String(t.c).slice(0, 10), arch: t.arch, ventas: t.ventas, fact: t.fact, visitas: t.visitas })), gasto_manual_testeos: app.gastoMan || {}, pautados: app.pautado || {},
+    plata_por_dia_ultimas_3_semanas: Object.fromEntries(Object.entries(app.hist || {}).sort().slice(-21).map(([k, v]) => [k, { ganancia_mes_acumulada: v.gan, impultienda_total: v.imp, holdeado: v.hold }])),
+    testeos_lanzados_por_fecha: (sync.tests || []).map(t => String(t.c).slice(0, 10) + ' ' + t.n),
     campanas_hoy: (sync.metaHoy || {}).camps || [],
     chat_de_felipe: (app.chat || []).slice(-15), ultimos_mensajes_del_mentor: (sync.inbox || []).filter(m => m.cat === 'mentor').slice(-4).map(m => ({ at: m.at, b: m.b.slice(0, 600) }))
   };
