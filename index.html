@@ -61,6 +61,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:rgba(8,8,8,.94);backdrop-f
 nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;font-size:11px;font-weight:600;min-height:52px;color:#8a8a8a;transition:color .2s}
 nav button.on{color:#FF6A00}
 nav button{position:relative;font-size:10.5px}.bdg{position:absolute;top:3px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#FF3B30;color:#fff;font:700 10px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
+.bub{max-width:88%;padding:10px 12px;border-radius:16px;white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.bub.me{align-self:flex-end;background:#FF6A00;color:#000;border-bottom-right-radius:5px}.bub.mt{align-self:flex-start;background:#141414;border:1px solid #262626;color:#f0f0f0;border-bottom-left-radius:5px}.bub .tm{display:block;font:10px 'JetBrains Mono',monospace;opacity:.6;margin-top:4px}
 .msg{border:1px solid #1a1a1a;background:#070707;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}.msg .bd{white-space:pre-wrap;font-size:13.5px;line-height:1.45;color:#e5e5e5;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.msg .bd.cut{max-height:8.7em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
 .tile{position:relative;height:158px;overflow:hidden;text-align:left;border:1px solid #1f1f1f;border-radius:14px;padding:0;color:#fff}
 .tile img{position:absolute;inset:0;width:100%;height:100%;animation:kb 9s ease-in-out infinite alternate}
@@ -110,7 +111,7 @@ details.fold[open]>summary .ar{transform:rotate(90deg)}
 <button data-a="tab" data-v="negocio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Negocio</button>
 <button data-a="tab" data-v="fisico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg>Físico</button>
 <button data-a="tab" data-v="personal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Personal</button>
-<button data-a="tab" data-v="avisos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Avisos<span class="bdg" id="bdg" style="display:none"></span></button>
+<button data-a="tab" data-v="avisos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z"/></svg>Mentor<span class="bdg" id="bdg" style="display:none"></span></button>
 </nav>
 <input type="file" id="imp" accept="application/json" style="display:none">
 <script>
@@ -474,7 +475,7 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div></div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 34</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 35</div>';
   return h;
 }
 // barra de la meta principal: USD 30K netos por mes (ganancia de Utmify del mes)
@@ -758,7 +759,7 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // ---------- Avisos: lo que antes llegaba por Telegram + notificaciones al celular ----------
 const VAPID = 'BIxqDmdwJ-7IWRtEz99lAFm51YgIJ4vDGmOoK20voSln6CgFNlGkNXGSsT092hcj60n7pGcGcoMjS1Z9O6I-GEA';
-const ALBL = { rutina: ['⏰', 'Rutina'], agenda: ['📅', 'Agenda'], aviacion: ['✈️', 'Aviación'], metricas: ['📊', 'Métricas'], balance: ['💰', 'Balance'], creativos: ['🎨', 'Creativos'], radar: ['🔎', 'Radar'], cobro: ['💳', 'Cobro Meta'], winners: ['🏆', 'Winners'], sistema: ['⚠️', 'Sistema'] };
+const ALBL = { mentor: ['🧠', 'Mentor'], dia: ['📈', 'Cómo viene el día'], alerta: ['🚨', 'Alerta de campaña'], rutina: ['⏰', 'Rutina'], agenda: ['📅', 'Agenda'], aviacion: ['✈️', 'Aviación'], metricas: ['📊', 'Métricas'], balance: ['💰', 'Balance'], creativos: ['🎨', 'Creativos'], radar: ['🔎', 'Radar'], cobro: ['💳', 'Cobro Meta'], winners: ['🏆', 'Winners'], sistema: ['⚠️', 'Sistema'] };
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const b64u = (s) => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
 async function pushOn() {
@@ -777,14 +778,20 @@ async function pushOn() {
 async function pushCheck() { if (!pushSupported() || Notification.permission !== 'granted') return; try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (!sub) return; const j = sub.toJSON(); if (!(D.push || []).some(x => x.endpoint === j.endpoint)) { D.push = (D.push || []).concat([{ endpoint: j.endpoint, keys: j.keys, at: Date.now() }]).slice(-4); save(); } } catch (e) {} }
 const whenTxt = (iso) => { const d = new Date(iso); const k = keyOf(d), t = todayD(); const hh = p2(d.getHours()) + ':' + p2(d.getMinutes()); return k === keyOf(t) ? 'Hoy ' + hh : k === keyOf(addD(t, -1)) ? 'Ayer ' + hh : DIAC[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + hh; };
 function vAvisos() {
-  const IN = ((D.sync || {}).inbox || []).slice().reverse(); const cats = [...new Set(IN.map(m => m.cat))]; const cat = UI.acat && cats.includes(UI.acat) ? UI.acat : '';
+  const INa = ((D.sync || {}).inbox || []); const cats = [...new Set(INa.map(m => m.cat))].filter(c => c !== 'mentor'); const cat = UI.acat === undefined ? 'chat' : UI.acat;
   const granted = pushSupported() && Notification.permission === 'granted';
-  let h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h1 class="h" style="margin:0;font-size:28px">Avisos</h1><div class="m" style="font-size:11px;color:#FF7A1A">Todo lo que antes llegaba por Telegram</div></div><button class="mini" data-a="arefresh">' + (UI.aRef ? 'Actualizando…' : '↻ Actualizar') + '</button></div>';
-  if (!granted) h += '<div class="card" style="border-color:#FF6A00;gap:8px"><span class="h" style="font-size:17px;font-weight:700">🔔 Activá las notificaciones</span><span style="font-size:13px;color:#D4D4D4;line-height:1.45">Así te llegan al celular aunque tengas la app cerrada: rutina, agenda, métricas, balance, creativos, radar y cobro de Meta.' + (pushSupported() ? '' : ' En el iPhone tenés que abrir la app desde el ícono del pulpo en la pantalla de inicio.') + '</span><button class="btn" data-a="pushon">Activar notificaciones</button>' + (UI.pushMsg ? '<span class="m" style="font-size:11px;color:#FFB020">' + esc(UI.pushMsg) + '</span>' : '') + '</div>';
-  else h += '<div class="m" style="font-size:11px;color:#22C55E">✓ Notificaciones activadas en este celular' + (UI.pushMsg ? ' · ' + esc(UI.pushMsg) : '') + '</div>';
-  if (cats.length > 1) h += '<div class="chips" style="gap:5px"><button class="chip' + (cat ? '' : ' on') + '" style="min-height:34px;font-size:10.5px" data-a="acat" data-v="">Todos</button>' + cats.map(c => '<button class="chip' + (cat === c ? ' on' : '') + '" style="min-height:34px;font-size:10.5px" data-a="acat" data-v="' + c + '">' + (ALBL[c] ? ALBL[c][0] + ' ' + ALBL[c][1] : esc(c)) + '</button>').join('') + '</div>';
-  const L = IN.filter(m => !cat || m.cat === cat).slice(0, 60);
-  if (!L.length) h += '<div class="card"><span class="m" style="font-size:12px;color:#8f8f8f;line-height:1.5">Todavía no llegó ningún aviso. Acá van a aparecer los reportes y recordatorios apenas se manden.</span></div>';
+  let h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h1 class="h" style="margin:0;font-size:28px">Mentor</h1><div class="m" style="font-size:11px;color:#FF7A1A">Tu coach y todos tus avisos</div></div><button class="mini" data-a="arefresh">' + (UI.aRef ? 'Actualizando…' : '↻ Actualizar') + '</button></div>';
+  if (!granted) h += '<div class="card" style="border-color:#FF6A00;gap:8px"><span class="h" style="font-size:17px;font-weight:700">🔔 Activá las notificaciones</span><span style="font-size:13px;color:#D4D4D4;line-height:1.45">Así te llegan al celular aunque tengas la app cerrada.' + (pushSupported() ? '' : ' En el iPhone tenés que abrir la app desde el ícono del pulpo en la pantalla de inicio.') + '</span><button class="btn" data-a="pushon">Activar notificaciones</button>' + (UI.pushMsg ? '<span class="m" style="font-size:11px;color:#FFB020">' + esc(UI.pushMsg) + '</span>' : '') + '</div>';
+  const chip = (v, l) => '<button class="chip' + (cat === v ? ' on' : '') + '" style="min-height:34px;font-size:10.5px" data-a="acat" data-v="' + v + '">' + l + '</button>';
+  h += '<div class="chips" style="gap:5px;flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none">' + chip('chat', '💬 Chat') + chip('', 'Todos los avisos') + cats.map(c => chip(c, ALBL[c] ? ALBL[c][0] + ' ' + ALBL[c][1] : esc(c))).join('') + '</div>';
+  if (cat === 'chat') {
+    const L = INa.filter(m => m.cat === 'mentor').map(m => ({ me: 0, at: m.at, b: m.b, id: m.id })).concat((D.chat || []).map(m => ({ me: 1, at: m.at, b: m.b, id: m.id }))).sort((a, b) => a.at < b.at ? -1 : 1).slice(-80);
+    h += '<div id="chat" style="display:flex;flex-direction:column;gap:8px">' + (L.length ? L.map(m => '<div class="bub ' + (m.me ? 'me' : 'mt') + '">' + (m.me ? '' : '<span class="m" style="display:block;font-size:10px;color:#FF7A1A;font-weight:700;margin-bottom:3px">🧠 Mentor</span>') + esc(m.b) + '<span class="tm">' + whenTxt(m.at) + '</span></div>').join('') : '<div class="bub mt">Hola Felipe 👋 Soy tu mentor. Todos los días te escribo a las 7:30 con el plan del día, a las 14:00 si hay algo para corregir y a las 21:30 con el cierre. Escribime cuando quieras: te contesto en esos horarios.</div>') + '</div>'
+      + '<div class="card" style="gap:8px;padding:10px"><textarea id="cmsg" rows="2" placeholder="Escribile a tu mentor…" style="font-family:inherit;color:#fff;background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;font-size:16px;resize:vertical;min-height:52px">' + esc(UI.cdraft || '') + '</textarea><button class="btn" data-a="csend">Enviar</button><span class="m" style="font-size:10px;color:#8f8f8f">Te contesta a las 7:30, 14:00 y 21:30.</span></div>';
+    return h;
+  }
+  const L = INa.slice().reverse().filter(m => !cat || m.cat === cat).slice(0, 60);
+  if (!L.length) h += '<div class="card"><span class="m" style="font-size:12px;color:#8f8f8f;line-height:1.5">Todavía no llegó ningún aviso.</span></div>';
   h += L.map(m => { const lb = ALBL[m.cat] || ['•', m.cat]; const long = m.b.split('\n').length > 6 || m.b.length > 420; const op = UI.aOpen && UI.aOpen[m.id]; const nw = m.at > (UI.seen0 || ''); return '<div class="msg"' + (nw ? ' style="border-color:#5a2a0a"' : '') + '><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="m" style="font-size:11px;font-weight:700;color:#FF7A1A">' + lb[0] + ' ' + esc(m.t || lb[1]) + '</span><span class="m" style="font-size:10px;color:#8a8a8a;flex:none">' + (nw ? '<span style="color:#FF3B30">● </span>' : '') + whenTxt(m.at) + '</span></div><div class="bd' + (long && !op ? ' cut' : '') + '">' + esc(m.b) + '</div>' + (long ? '<button class="mini" style="align-self:flex-start;min-height:34px" data-a="aopen" data-v="' + m.id + '">' + (op ? 'Ver menos' : 'Ver todo') + '</button>' : '') + '</div>'; }).join('');
   return h;
 }
@@ -800,6 +807,7 @@ function render() {
   { const n = ((D.sync || {}).inbox || []).filter(m => m.at > (D.inboxSeen || '')).length; const bd = document.getElementById('bdg'); if (bd) { bd.style.display = n ? 'flex' : 'none'; bd.textContent = n > 99 ? '99+' : n; } }
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-bar]').forEach(el => { el.style.width = el.dataset.w + '%'; UI.bars[el.dataset.bar] = +el.dataset.w; })));
   tick();
+  if (UI.tab === 'avisos' && (UI.acat === undefined || UI.acat === 'chat')) requestAnimationFrame(() => { const c = document.getElementById('cmsg'); if (c && !UI.scrolled) { c.scrollIntoView({ block: 'end' }); UI.scrolled = 1; } });
 }
 function tick() {
   const ms = Math.max(0, DEADLINE - new Date());
@@ -813,8 +821,9 @@ setInterval(tick, 1000);
 
 const A = {
   meta: (v) => { UI.mOpen = UI.mOpen || {}; UI.mOpen[v] = !UI.mOpen[v]; delete UI.bars['m' + v]; render(); },
-  tab: (v) => { if (v === 'avisos' && UI.tab !== 'avisos') UI.seen0 = D.inboxSeen || ''; UI.tab = v; UI.anim = true; if (v === 'fisico') UI.fisOff = 0; render(); window.scrollTo(0, 0); if (v === 'avisos') sbPull(); },
+  tab: (v) => { if (v === 'avisos' && UI.tab !== 'avisos') { UI.seen0 = D.inboxSeen || ''; UI.scrolled = 0; } UI.tab = v; UI.anim = true; if (v === 'fisico') UI.fisOff = 0; render(); window.scrollTo(0, 0); if (v === 'avisos') sbPull(); },
   pushon: () => pushOn(),
+  csend: () => { const el = document.getElementById('cmsg'); const t = (el && el.value || '').trim(); if (!t) return; D.chat = (D.chat || []).concat([{ id: Date.now().toString(36), at: new Date().toISOString(), b: t.slice(0, 2000) }]).slice(-200); UI.cdraft = ''; save(); render(); },
   acat: (v) => { UI.acat = v; render(); },
   aopen: (v) => { UI.aOpen = UI.aOpen || {}; UI.aOpen[v] = !UI.aOpen[v]; render(); },
   arefresh: () => { UI.aRef = 1; render(); sbPull().then(() => { UI.aRef = 0; render(); }); },
@@ -871,6 +880,7 @@ const tapEl = (e) => { const b = e.target.closest && e.target.closest('button,su
 document.addEventListener('pointerdown', (e) => { if (!SND.ok || !tapEl(e)) return; try { sndTick(); SND.tk = Date.now(); } catch (er) {} }, { passive: true });
 document.addEventListener('click', (e) => { if (!tapEl(e) || Date.now() - (SND.tk || 0) < 600) return; try { sndTick(); } catch (er) {} }, { capture: true });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (!f) return; const s0 = doneScore(); f(b.dataset.v); if (doneScore() > s0) { try { sndDone(); } catch (er) {} } });
+document.addEventListener('input', (e) => { if (e.target.id === 'cmsg') UI.cdraft = e.target.value; });
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.c === 'hrs') { D.hrs = el.value; save(); }

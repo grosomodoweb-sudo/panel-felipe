@@ -5,7 +5,7 @@
 //   node tools/notify.mjs tick                                         → (GitHub cada 5 min) avisos de rutina + manda los push pendientes
 //   node tools/notify.mjs test                                         → manda un push de prueba
 //
-// Categorías: rutina, agenda, aviacion, metricas, balance, creativos, radar, cobro, winners, sistema
+// Categorías: mentor, dia, alerta, rutina, agenda, aviacion, metricas, balance, creativos, radar, cobro, winners, sistema
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -53,7 +53,7 @@ async function sendPush(app, payloads) {
   }
   return { ok, subs: subs.length };
 }
-const LBL = { rutina: '⏰ Rutina', agenda: '📅 Agenda', aviacion: '✈️ Aviación', metricas: '📊 Métricas', balance: '💰 Balance diario', creativos: '🎨 Creativos', radar: '🔎 Radar de ofertas', cobro: '💳 Cobro Meta', winners: '🏆 Winners', sistema: '⚠️ Sistema' };
+const LBL = { mentor: '🧠 Tu mentor', dia: '📈 Cómo viene el día', alerta: '🚨 Alerta de campaña', rutina: '⏰ Rutina', agenda: '📅 Agenda', aviacion: '✈️ Aviación', metricas: '📊 Métricas', balance: '💰 Balance diario', creativos: '🎨 Creativos', radar: '🔎 Radar de ofertas', cobro: '💳 Cobro Meta', winners: '🏆 Winners', sistema: '⚠️ Sistema' };
 const toPayload = (m) => { const lines = m.b.split('\n').map(x => x.trim()).filter(Boolean); return { title: m.t || LBL[m.cat] || 'Panel Felipe', body: (m.t ? lines : lines.slice(lines.length > 1 && lines[0].length < 70 ? 1 : 0)).join(' · ').slice(0, 180), tag: m.id, url: './?tab=avisos' }; };
 
 // ---------- avisos de rutina (hora de Buenos Aires) ----------
@@ -68,16 +68,12 @@ function rutina(app, art) {
   at(7, 0, 'peso', 'Hoy es lunes: pesate en ayunas, después del baño y antes de desayunar. Cargalo en Físico.', dow === 1);
   at(18, 45, 'zoom', 'Zoom con Santiago a las 19:00. Entrá 5 minutos antes.', dow === 3);
   at(10, 45, 'zoom', 'Zoom con Santiago a las 11:00. Entrá 5 minutos antes.', dow === 6);
-  // 21:00: lo que falta del día
-  const falta = [];
-  if (!r.wake) falta.push('levantarte 5:30'); if (!r.sueno) falta.push('dormir 7 h 30'); if (!r.redes && !r.redes_fail) falta.push('redes < 1 h');
-  if (dow >= 1 && dow <= 5 && !(+r.tests > 0)) falta.push('testeos'); if (dow >= 1 && dow <= 5 && !r.gym) falta.push('gym');
-  ['desayuno', 'almuerzo', 'merienda', 'cena'].forEach(x => { if (!r[x]) falta.push(x); }); if (!r.avia && !r.avia_no) falta.push('estudiar aviación');
-  if (!r.leer) falta.push('leer 20 min'); if (!r.metas) falta.push('anotar metas'); if (!r.clase) falta.push('escuchar un referente'); if (!r.b1) falta.push('bloque 1'); if (!r.b2) falta.push('bloque 2');
-  at(21, 0, 'falta', falta.length ? 'Te falta tildar o hacer: ' + falta.join(', ') + '.' : '¡Día completo! Todo tildado. 🔥');
   at(22, 0, 'dormir', 'A dormir: para levantarte 5:30 con 7 h 30 de sueño, apagá todo ahora.');
+  const U = ((app._sync || {}).utmHoy); const money = (v) => (v < 0 ? '-' : '+') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR');
+  const dia = () => U ? (U.gan >= 0 ? '✅ ' : '❌ ') + 'Vas ' + money(U.gan) + ' hoy · gastaste USD ' + Math.round(U.gasto) + ' · ' + U.ventas + ' venta' + (U.ventas === 1 ? '' : 's') + ' · facturaste USD ' + Math.round(U.net) + ' (Utmify)' : 'Sin datos de Utmify todavía.';
+  at(13, 0, 'dia13', dia()); at(23, 0, 'dia23', dia());
   at(21, 5, 'semana', 'Tu resumen de la semana está listo: abrí Inicio → Resumen de la semana.', dow === 0);
-  return L.filter(x => x.min <= hm);
+  return L.filter(x => x.min <= hm).map(x => ({ ...x, cat: /\|dia(13|23)$/.test(x.id) ? 'dia' : 'rutina' }));
 }
 
 const [cmd, a1, a2, a3] = process.argv.slice(2);
@@ -87,18 +83,40 @@ if (cmd === 'add') {
   await addMsgs([newMsg(a1, b.trim(), a3)]);
   console.log('AVISO GUARDADO EN LA APP (' + a1 + ')');
 } else if (cmd === 'tick') {
-  const now = new Date(); const art = ART(now); const { app, sync } = await getAll();
+  const now = new Date(); const art = ART(now); const { app, sync } = await getAll(); app._sync = sync;
   const sentR = new Set(sync.rutSent || []);
   const due = rutina(app, art).filter(x => !sentR.has(x.id) && art.getUTCHours() * 60 + art.getUTCMinutes() - x.min <= 90); // no manda avisos viejos de más de 1 h 30
-  const nuevos = due.map(x => newMsg('rutina', x.txt));
+  const alert = ((sync.metaHoy || {}).camps || []).filter(c => c.s >= 30 && !c.c).map(c => ({ id: keyOf(art) + '|camp|' + c.id, cat: 'alerta', txt: 'La campaña «' + c.n + '» gastó USD ' + Math.round(c.s) + ' hoy y no vendió nada. Revisá: ¿llegan visitas a la landing? ¿el checkout anda? Si los anuncios tienen CTR bajo, apagá los peores; si no hay ventas a USD 40, cortala o renová creativos.' })).filter(x => !sentR.has(x.id));
+  due.push(...alert);
+  const nuevos = due.map(x => newMsg(x.cat || 'rutina', x.txt));
   const pend = (sync.inbox || []).filter(m => !m.p).concat(nuevos);
   const res = await sendPush(app, pend.map(toPayload));
   const ids = new Set(pend.map(m => m.id)); const rut = due.map(x => x.id);
-  await addMsgs(nuevos.map(m => ({ ...m, p: 1 })), (s) => ({ rutSent: [...new Set([...(s.rutSent || []), ...rut])].slice(-60), pushAt: now.toISOString(), inbox: undefined }));
+  await addMsgs(nuevos.map(m => ({ ...m, p: 1 })), (s) => ({ rutSent: [...new Set([...(s.rutSent || []), ...rut])].slice(-120), pushAt: now.toISOString(), inbox: undefined }));
   // marcar como enviados los que ya estaban en el buzón
   if (pend.length - nuevos.length) { const { sync: s2 } = await getAll(); await call('panel_put', { slot: 'sync', d: seal({ ...s2, inbox: (s2.inbox || []).map(m => ids.has(m.id) ? { ...m, p: 1 } : m) }) }); }
   console.log('tick ' + art.toISOString().slice(11, 16) + ' ART · rutina ' + due.length + ' · pendientes ' + pend.length + ' · push ok ' + res.ok + ' (' + (res.subs || 0) + ' celulares)');
+} else if (cmd === 'contexto') {
+  // resumen de los datos de la app para el mentor (sin llaves)
+  const { app, sync } = await getAll(); const art = ART(new Date()); const k0 = keyOf(art);
+  const dias = {}; for (let i = 0; i < 14; i++) { const k = keyOf(new Date(art.getTime() - i * 864e5)); if ((app.days || {})[k]) dias[k] = app.days[k]; }
+  const out = {
+    ahora_buenos_aires: art.toISOString().slice(0, 16).replace('T', ' '), dia_semana: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][art.getUTCDay()],
+    metas_hasta: '2027-05-01', metas: ['USD 30K netos por mes', 'Placa Utmify 1M reales', 'Placas Impultienda USD 200K/500K/1M', 'Viaje a Miami 2027', 'Setup completo', 'Depto propio (USD 70K holdeado)', 'Peugeot 208 GT (USD 100K holdeado)', 'Pesar 75 kg (hoy ~63)', '100 kg en press banca', 'Licencia de piloto privado', 'Marca personal 10K IG (consecuencia)'],
+    rutina_fija: { levantarse: '05:30', bloque1: '06:30-08:30', bloque2: '15:30-19:30', dormir: '22:00 (7 h 30)', redes: 'menos de 1 h', testeos: '2 por día de lunes a viernes (10 por semana)', gym: 'lunes a viernes', comidas: 'desayuno (avena+banana), almuerzo, merienda (licuado proteico+tostadas), cena', aviacion: 'estudiar 40 min por día', personal: 'leer 20 min, anotar metas, escuchar un referente', zoom_mentoria: 'miércoles 19:00 y sábados 11:00' },
+    gym_por_dia: { lunes: 'Bíceps y tríceps', martes: 'Piernas pesado', miercoles: 'Empuje + antebrazos', jueves: 'Tirón + agarre', viernes: 'Piernas + core' },
+    leyenda_dias: 'wake=se levantó 5:30, sueno=durmió 7h30, redes=menos de 1h (redes_fail/redes_min=se pasó), tests=cantidad de testeos lanzados, gym, desayuno/almuerzo/merienda/cena, avia=estudió aviación (avia_min, avia_no=no tocaba), leer, metas, clase=escuchó referente, zoom, b1/b2=bloques de trabajo. Día sin registro = no tildó nada.',
+    ultimos_14_dias: dias, vacaciones: '2027-01-09 a 2027-01-16 (justificadas)',
+    agenda_google_hoy_y_manana: sync.agendaHoy || null, tareas_agendadas_en_la_app: (app.agenda || []).filter(a => a.f >= k0).slice(0, 15),
+    peso_kg: app.peso || {}, meta_peso: 75, gym_cargas: Object.fromEntries(Object.entries(app.wlog || {}).slice(-30)),
+    aviacion: { ultimas_clases: (app.log || []).filter(l => l.f).sort((a, b) => a.f < b.f ? 1 : -1).slice(0, 6), horas_totales: app.hrs || 'sin cargar' },
+    plata_utmify: { hoy: sync.utmHoy, ganancia_mes: sync.ganMes, gasto_mes: sync.utmGastoMes, neto_mes: sync.utmNetMes, ventas_mes: sync.utmVentasMes, holdeado_desde_13_12: sync.holdUsd, actualizado: sync.utmAt },
+    impultienda: { total_usd: sync.impTotal, mes_usd: sync.impMes }, testeos: (sync.tests || []).map(t => ({ n: t.n, creada: String(t.c).slice(0, 10), arch: t.arch, ventas: t.ventas, fact: t.fact, visitas: t.visitas })), gasto_manual_testeos: app.gastoMan || {}, pautados: app.pautado || {},
+    campanas_hoy: (sync.metaHoy || {}).camps || [],
+    chat_de_felipe: (app.chat || []).slice(-15), ultimos_mensajes_del_mentor: (sync.inbox || []).filter(m => m.cat === 'mentor').slice(-4).map(m => ({ at: m.at, b: m.b.slice(0, 600) }))
+  };
+  console.log(JSON.stringify(out, null, 1));
 } else if (cmd === 'test') {
   const { app } = await getAll(); const m = newMsg('sistema', 'Si ves esto, las notificaciones del Panel Felipe funcionan. ✅', 'Prueba de avisos');
   await addMsgs([{ ...m, p: 1 }]); console.log(await sendPush(app, [toPayload(m)]));
-} else { console.error('Comando: add | tick | test'); process.exit(1); }
+} else { console.error('Comando: add | tick | contexto | test'); process.exit(1); }
