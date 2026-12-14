@@ -53,6 +53,7 @@ input:focus,select:focus{outline:none;border-color:#FF6A00}
 .box{width:26px;height:26px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;transition:all .25s;border:2px solid #555;color:transparent}
 .box.on{background:#FF6A00;border-color:#FF6A00;color:#000}
 .txt.on{color:#8a8a8a;text-decoration:line-through}
+.card.tdia{background:#fff;border-color:#fff;color:#000}.tdia .row{border-bottom-color:#e5e5e5;color:#000}.tdia .txt{color:#000}.tdia .txt.on{color:#16a34a;text-decoration:line-through}.tdia .box{border-color:#222}.tdia .box.on{background:#16a34a;border-color:#16a34a;color:#fff}.tdia .m{color:#555!important}.tdia details.fold>summary{color:#333}.tdia details.fold>summary span:first-child[style]{color:#000!important}.tdia input{background:#f3f3f3;color:#000;border-color:#ccc}.tdia .lbl{color:#333}.tdia .mini{background:#fff;color:#000;border-color:#bbb}.tdia .chip{background:#000;color:#fff;border-color:#000}.tdia .btn{background:#000;color:#fff}.tdia [style*="border-top:1px solid #1a1a1a"]{border-top-color:#e5e5e5!important}
 .btn{min-height:48px;border:none;border-radius:12px;background:#FF6A00;color:#000;font-size:15px;font-weight:700;padding:0 16px}
 .anim>*{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
 .anim>*:nth-child(2){animation-delay:.05s}.anim>*:nth-child(3){animation-delay:.1s}.anim>*:nth-child(4){animation-delay:.15s}.anim>*:nth-child(5){animation-delay:.2s}.anim>*:nth-child(6){animation-delay:.25s}.anim>*:nth-child(7){animation-delay:.3s}.anim>*:nth-child(n+8){animation-delay:.35s}
@@ -293,7 +294,7 @@ function vTareas(C) {
   const hoy = AG.filter(a => a.f === k).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
   const items = [{ id: 'b1', h: '06:30', t: 'Primer bloque de trabajo · 6:30 a 8:30', fijo: 1 }, { id: 'b2', h: '15:30', t: 'Segundo bloque de trabajo · 15:30 a 19:30', fijo: 1 }].concat(hoy.map(a => ({ id: 'ag_' + a.id, h: a.h, t: a.t, aid: a.id }))).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
   const n = items.filter(i => r[i.id]).length;
-  let h = '<div class="card" style="gap:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="h" style="font-size:18px;font-weight:700">Tareas del día</span><span class="m" style="font-size:11px;color:#FF7A1A">' + n + '/' + items.length + '</span></div>'
+  let h = '<div class="card tdia" style="gap:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="h" style="font-size:18px;font-weight:700">Tareas del día</span><span class="m" style="font-size:12px;font-weight:700;color:#000">' + n + '/' + items.length + '</span></div>'
     + items.map(i => '<div style="display:flex;align-items:center;gap:6px"><button class="row" style="flex:1;min-width:0" data-a="tog" data-v="' + i.id + '">' + box(r[i.id]) + '<span style="display:flex;flex-direction:column;gap:1px;text-align:left"><span class="txt' + (r[i.id] ? ' on' : '') + '" style="font-size:14.5px">' + esc(i.t) + '</span>' + (i.h && !i.fijo ? '<span class="m" style="font-size:10.5px;color:#8f8f8f">' + i.h + ' h</span>' : i.fijo ? '<span class="m" style="font-size:10px;color:#8f8f8f">Fijo · todos los días</span>' : '') + '</span></button>' + (i.aid ? '<button class="mini" aria-label="Borrar tarea" data-a="agdel" data-v="' + i.aid + '">✕</button>' : '') + '</div>').join('');
   h += '<details class="fold"' + (UI.agOpen ? ' open' : '') + '><summary><span style="color:#FF7A1A;font-weight:700">+ Agregar tarea</span><span class="ar">›</span></summary><div style="display:flex;flex-direction:column;gap:8px;padding:6px 0 4px">'
     + '<div class="chips" style="gap:5px"><button class="chip" style="min-height:32px;font-size:11px;--c:125,211,252" data-a="agq" data-v="Clase de aviación">✈ Clase de aviación</button><button class="chip" style="min-height:32px;font-size:11px;--c:255,106,0" data-a="agq" data-v="Despachar paquete de Mercado Libre">📦 Despachar paquete ML</button></div>'
@@ -340,7 +341,6 @@ function vInicio(C) {
     + '<div class="h" style="font-size:20px;font-weight:700">' + C.dayPct + '%</div></div>'
     + bar('day', C.dayPct)
     + '<div class="m" style="font-size:10.5px;line-height:1.4;color:#d4d4d4"><span style="color:#FF6A00;font-weight:700">›</span> ' + esc(C.corr) + '</div></div>';
-  h += vTareas(C);
   C.blocks.forEach(g => {
     const c = g.lv === 0 ? '#FF6A00' : g.lv >= 3 ? '#8a8a8a' : '#fff';
     h += '<div class="card goal slim" style="--c:' + AC[g.id] + '"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="h gname" style="font-size:15px;font-weight:700">' + g.name + '</span><span class="m" style="font-size:9.5px;font-weight:700;letter-spacing:.6px;color:' + (g.id === 'dinero' ? ['#EF4444', '#FFB020', '#22C55E', '#22C55E'][Math.min(3, +C.done.tests || 0)] : c) + '">' + (g.id === 'dinero' ? ['ATRASANDO', 'ARRANCANDO', 'EN CAMINO', 'A FONDO'][Math.min(3, +C.done.tests || 0)] : NAMES[g.lv].toUpperCase()) + ' · ' + (g.gt.length ? fmtN(g.gd) + '/' + g.gt.length : '—') + '</span></div>'
@@ -348,6 +348,7 @@ function vInicio(C) {
       + '</div>';
   });
   if (C.c7('tests').t && C.c7('tests').d * 2 < 10) h += '<div class="m" style="font-size:11px;line-height:1.5;color:#FF8A33;border:1px solid #3a1f0d;background:#0d0602;border-radius:10px;padding:9px 12px">! Al ritmo actual no llegás: hacés ' + fmtN(C.c7('tests').d * 2) + (C.c7('tests').d * 2 === 1 ? ' test' : ' tests') + ' por semana y necesitás 10.</div>';
+  h += vTareas(C);
   // las 10 metas y las acciones que las mueven
   const ach = (ids) => '<div class="chips" style="gap:5px">' + ids.map(id => { const t = C.TASKS.find(x => x.id === id); return t ? taskBtn(t, C, true) : ''; }).join('') + '</div>';
   const M10 = metas(C).map(g => [g.list, g.how, g.p, g.acts, g.extra || '']);
@@ -369,7 +370,7 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div></div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 27</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 28</div>';
   return h;
 }
 const goalRow = (l, v, p, id) => '<div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">' + l + '</span><span style="color:#A3A3A3">' + esc(v) + '</span></div><div style="margin-top:5px">' + bar(id, p) + '</div></div>';
