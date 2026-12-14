@@ -1,0 +1,37 @@
+# Avisos del Panel Felipe: cada 5 minutos revisa el buzón (cifrado) y manda las notificaciones al celular.
+# También genera los avisos de rutina (bloques, pesaje, Zoom, lo que falta del día, a dormir).
+# Corre en GitHub (gratis): no gasta créditos de Claude.
+name: Avisos al celular
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Mandar un push de prueba"
+        type: boolean
+        default: false
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      PANEL_KEY: ${{ secrets.PANEL_KEY }}
+      VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --silent web-push@3
+      - name: Prueba
+        if: inputs.prueba
+        run: node tools/notify.mjs test
+      - name: Avisos y notificaciones
+        run: node tools/notify.mjs tick
