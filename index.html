@@ -111,7 +111,7 @@ details.fold[open]>summary .ar{transform:rotate(90deg)}
 <button data-a="tab" data-v="negocio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Negocio</button>
 <button data-a="tab" data-v="fisico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg>Físico</button>
 <button data-a="tab" data-v="personal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Personal</button>
-<button data-a="tab" data-v="avisos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z"/></svg>Mentor<span class="bdg" id="bdg" style="display:none"></span></button>
+<button data-a="tab" data-v="avisos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z"/></svg>Avisos<span class="bdg" id="bdg" style="display:none"></span></button>
 </nav>
 <input type="file" id="imp" accept="application/json" style="display:none">
 <script>
@@ -259,10 +259,11 @@ function minsWeek(ref) { let n = 0; for (let i = 0; i < 7; i++) { const r = D.da
 const normN = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').replace('embrodery', 'embroidery');
 function testList() { const L = ((D.sync || {}).impTiendas || []).map(t => ({ n: t.n, k: normN(t.n), d: keyOf(new Date(Date.parse(t.c) - 3 * 3600e3 + new Date().getTimezoneOffset() * 6e4)) })).sort((a, b) => a.d < b.d ? -1 : 1); const seen = {}; return L.filter(t => seen[t.k] ? false : (seen[t.k] = 1)); }
 function isPaut(n) { const k = normN(n); if (D.pautado && D.pautado[k] === true) return true; if (D.pautado && D.pautado[k] === false) return false; const g = (D.gastoMan || {})[n]; if (g !== undefined && g !== '' && parseFloat(g) > 0) return true; const t = ((D.sync || {}).tests || []).find(x => normN(x.n) === k); return !!(t && t.gasto > 0); }
-function testsTotal() { return 13 + testList().filter(t => t.d > '2026-12-13' && isPaut(t.n)).length; }
+function ticksIn(ka, kb) { return Object.keys(D.days || {}).filter(k => k >= ka && k <= kb).reduce((n, k) => n + (+(D.days[k] || {}).tests || 0), 0); }
+function testsTotal() { return 13 + ticksIn('2026-12-14', '9999-12-31'); }
 function testsIn(a, b) { const ka = keyOf(a), kb = keyOf(b); return testList().filter(t => t.d >= ka && t.d <= kb && (t.d <= '2026-12-13' || isPaut(t.n))); }
 const weekOf = (ref) => { const mon = addD(ref, -((ref.getDay() + 6) % 7)); return [mon, addD(mon, 6)]; };
-function testsWeek(ref) { const [a, b] = weekOf(ref); return testsIn(a, b).length; }
+function testsWeek(ref) { const [a, b] = weekOf(ref); return ticksIn(keyOf(a), keyOf(b)); }
 function epley() { let b = D.bancaBase ? D.bancaBase.kg * (1 + D.bancaBase.reps / 30) : 0; Object.keys(D.wlog).forEach(k => { if (k.split('|')[1] !== 'Press banca') return; const w = D.wlog[k]; const v = (parseFloat(w.kg) || 0) * (1 + (parseFloat(w.reps) || 0) / 30); if (v > b) b = v; }); return Math.round(b); }
 function pesoActual() { const ks = Object.keys(D.peso).filter(k => D.peso[k]).sort(); return ks.length ? parseFloat(D.peso[ks[ks.length - 1]]) : PESO0; }
 // ---------- medición: historial, ritmos y fecha estimada de llegada ----------
@@ -352,7 +353,7 @@ function weekSum(mon) {
   const pz = pesoPts(); const inW = pz.filter(p => p.k >= km && p.k <= ks).pop(), bef = pz.filter(p => p.k < km).pop();
   const gym = S.cnt.gym || { d: 0, t: 0 };
   const worst = areas.filter(a => a.x !== null).sort((a, b) => a.x - b.x)[0];
-  return { mon, sun, all: S.all, allP: P.all, areas, tests: testsIn(mon, sun).length, mins, clases, gym, peso: inW ? inW.y : null, pesoD: inW && bef ? inW.y - bef.y : null, worst };
+  return { mon, sun, all: S.all, allP: P.all, areas, tests: ticksIn(keyOf(mon), keyOf(sun)), mins, clases, gym, peso: inW ? inW.y : null, pesoD: inW && bef ? inW.y - bef.y : null, worst };
 }
 
 function calc() {
@@ -548,7 +549,7 @@ function vNegocio(C) {
   return head('img/impultienda.png', 'Negocio', '', 'border-radius:12px;object-fit:cover')
     + '<div class="card" style="border-color:#22C55E;gap:8px">' + g30(false) + '</div>'
     + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Testeos totales</span><span class="h" style="font-size:32px;font-weight:700;color:#22C55E">' + testsTotal() + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Cuenta cuando el producto ya está pautado (tiene campaña con gasto o lo marcaste «Ya la pauté» en la tabla).</div>' + (() => { const S = D.sync || {}; const v = -500 + (S.holdUsd || 0); return '<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #1f1f1f;padding-top:8px;margin-top:4px"><span style="font-weight:600">Resultado de los testeos</span><span class="h" style="font-size:22px;font-weight:700;color:' + (v < 0 ? '#EF4444' : '#22C55E') + '">' + (v < 0 ? '-' : '+') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR') + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Arrancó en -USD 500 el 13/12 (incluye testeos sin Utmify) y se ajusta solo con la ganancia de Utmify.</div>'; })() + '</div>'
-    + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Tests esta semana</span><span class="m" style="font-size:10.5px;color:#FF7A1A">' + (() => { const [a, b] = weekOf(C.T); return 'Lunes ' + a.getDate() + (a.getMonth() !== b.getMonth() ? ' de ' + MESES[a.getMonth()] : '') + ' al domingo ' + b.getDate() + ' de ' + MESES[b.getMonth()]; })() + '</span></span><span class="h" style="font-size:32px;font-weight:700;color:#FF6A00">' + C.tw + '/10</span></div>' + bar('tw', C.tw * 10) + (() => { const [a, b] = weekOf(C.T); const L = testsIn(a, b); return L.length ? '<div style="display:flex;flex-direction:column;gap:3px">' + L.map(t => { const d = dateOf(t.d); return '<div class="m" style="font-size:11px;color:#d4d4d4">' + DIAC[d.getDay()] + ' ' + d.getDate() + ' · ' + esc(t.n) + '</div>'; }).join('') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Todavía ningún producto nuevo esta semana.</div>'; })() + '</div>'
+    + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Tests esta semana</span><span class="m" style="font-size:10.5px;color:#FF7A1A">' + (() => { const [a, b] = weekOf(C.T); return 'Lunes ' + a.getDate() + (a.getMonth() !== b.getMonth() ? ' de ' + MESES[a.getMonth()] : '') + ' al domingo ' + b.getDate() + ' de ' + MESES[b.getMonth()]; })() + '</span></span><span class="h" style="font-size:32px;font-weight:700;color:#FF6A00">' + C.tw + '/10</span></div>' + bar('tw', C.tw * 10) + (() => { const [a, b] = weekOf(C.T); const L = testsIn(a, b); return L.length ? '<div style="display:flex;flex-direction:column;gap:3px">' + L.map(t => { const d = dateOf(t.d); return '<div class="m" style="font-size:11px;color:#d4d4d4">' + DIAC[d.getDay()] + ' ' + d.getDate() + ' · ' + esc(t.n) + '</div>'; }).join('') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Se cuenta con lo que tildás cada día en «Testeos lanzados hoy».</div>'; })() + '</div>'
     + tabla
     + '<div class="card" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="h" style="font-size:18px;font-weight:700">Métricas Utmify</span><div class="seg"><button data-a="utm" data-v="hoy" class="' + (UI.utm === 'hoy' ? 'on' : '') + '">Hoy</button><button data-a="utm" data-v="mes" class="' + (UI.utm === 'mes' ? 'on' : '') + '">Mes</button></div></div>'
     + '<div class="m" style="font-size:10.5px;color:#9a9a9a">' + range + '</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
@@ -790,19 +791,19 @@ async function pushOn() {
 async function pushCheck() { if (!pushSupported() || Notification.permission !== 'granted') return; try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (!sub) return; const j = sub.toJSON(); if (!(D.push || []).some(x => x.endpoint === j.endpoint)) { D.push = (D.push || []).concat([{ endpoint: j.endpoint, keys: j.keys, at: Date.now() }]).slice(-4); save(); } } catch (e) {} }
 const whenTxt = (iso) => { const d = new Date(iso); const k = keyOf(d), t = todayD(); const hh = p2(d.getHours()) + ':' + p2(d.getMinutes()); return k === keyOf(t) ? 'Hoy ' + hh : k === keyOf(addD(t, -1)) ? 'Ayer ' + hh : DIAC[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + hh; };
 function vAvisos() {
-  const INa = ((D.sync || {}).inbox || []); const cats = [...new Set(INa.map(m => m.cat))].filter(c => c !== 'mentor'); const cat = UI.acat === undefined ? 'chat' : UI.acat;
+  const INa = ((D.sync || {}).inbox || []); const cats = [...new Set(INa.map(m => m.cat))].filter(c => c !== 'mentor'); const cat = !UI.acat || UI.acat === 'chat' ? '' : UI.acat;
   const granted = pushSupported() && Notification.permission === 'granted';
-  let h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h1 class="h" style="margin:0;font-size:28px">Mentor</h1><div class="m" style="font-size:11px;color:#FF7A1A">Tu coach y todos tus avisos</div></div><button class="mini" data-a="arefresh">' + (UI.aRef ? 'Actualizando…' : '↻ Actualizar') + '</button></div>';
+  let h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h1 class="h" style="margin:0;font-size:28px">Avisos</h1><div class="m" style="font-size:11px;color:#FF7A1A">Reportes y alertas de la operación</div></div><button class="mini" data-a="arefresh">' + (UI.aRef ? 'Actualizando…' : '↻ Actualizar') + '</button></div>';
   if (!granted) h += '<div class="card" style="border-color:#FF6A00;gap:8px"><span class="h" style="font-size:17px;font-weight:700">🔔 Activá las notificaciones</span><span style="font-size:13px;color:#D4D4D4;line-height:1.45">Así te llegan al celular aunque tengas la app cerrada.' + (pushSupported() ? '' : ' En el iPhone tenés que abrir la app desde el ícono del pulpo en la pantalla de inicio.') + '</span><button class="btn" data-a="pushon">Activar notificaciones</button>' + (UI.pushMsg ? '<span class="m" style="font-size:11px;color:#FFB020">' + esc(UI.pushMsg) + '</span>' : '') + '</div>';
   const chip = (v, l) => '<button class="chip' + (cat === v ? ' on' : '') + '" style="min-height:34px;font-size:10.5px" data-a="acat" data-v="' + v + '">' + l + '</button>';
-  h += '<div class="chips" style="gap:5px;flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none">' + chip('chat', '💬 Chat') + chip('', 'Todos los avisos') + cats.map(c => chip(c, ALBL[c] ? ALBL[c][0] + ' ' + ALBL[c][1] : esc(c))).join('') + '</div>';
+  h += '<div class="chips" style="gap:5px;flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none">' + chip('', 'Todos') + cats.map(c => chip(c, ALBL[c] ? ALBL[c][0] + ' ' + ALBL[c][1] : esc(c))).join('') + '</div>';
   if (cat === 'chat') {
     const L = INa.filter(m => m.cat === 'mentor').map(m => ({ me: 0, at: m.at, b: m.b, id: m.id })).concat((D.chat || []).map(m => ({ me: 1, at: m.at, b: m.b, id: m.id }))).sort((a, b) => a.at < b.at ? -1 : 1).slice(-80);
     h += '<div id="chat" style="display:flex;flex-direction:column;gap:8px">' + (L.length ? L.map(m => '<div class="bub ' + (m.me ? 'me' : 'mt') + '">' + (m.me ? '' : '<span class="m" style="display:block;font-size:10px;color:#FF7A1A;font-weight:700;margin-bottom:3px">🧠 Mentor</span>') + esc(m.b) + '<span class="tm">' + whenTxt(m.at) + '</span></div>').join('') : '<div class="bub mt">Hola Felipe 👋 Soy tu mentor. Todos los días te escribo a las 7:30 con el plan del día, a las 14:00 si hay algo para corregir y a las 21:30 con el cierre. Escribime cuando quieras: te contesto en esos horarios.</div>') + '</div>'
       + '<div class="card" style="gap:8px;padding:10px"><textarea id="cmsg" rows="2" placeholder="Escribile a tu mentor…" style="font-family:inherit;color:#fff;background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;font-size:16px;resize:vertical;min-height:52px">' + esc(UI.cdraft || '') + '</textarea><button class="btn" data-a="csend">Enviar</button><span class="m" style="font-size:10px;color:#8f8f8f">Te contesta a las 7:30, 13:30 y 21:30.</span></div>';
     return h;
   }
-  const L = INa.slice().reverse().filter(m => !cat || m.cat === cat).slice(0, 60);
+  const L = INa.slice().reverse().filter(m => m.cat !== 'mentor' && (!cat || m.cat === cat)).slice(0, 60);
   if (!L.length) h += '<div class="card"><span class="m" style="font-size:12px;color:#8f8f8f;line-height:1.5">Todavía no llegó ningún aviso.</span></div>';
   h += L.map(m => { const lb = ALBL[m.cat] || ['•', m.cat]; const long = m.b.split('\n').length > 6 || m.b.length > 420; const op = UI.aOpen && UI.aOpen[m.id]; const nw = m.at > (UI.seen0 || ''); return '<div class="msg"' + (nw ? ' style="border-color:#5a2a0a"' : '') + '><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="m" style="font-size:11px;font-weight:700;color:#FF7A1A">' + lb[0] + ' ' + esc(m.t || lb[1]) + '</span><span class="m" style="font-size:10px;color:#8a8a8a;flex:none">' + (nw ? '<span style="color:#FF3B30">● </span>' : '') + whenTxt(m.at) + '</span></div><div class="bd' + (long && !op ? ' cut' : '') + '">' + esc(m.b) + '</div>' + (long ? '<button class="mini" style="align-self:flex-start;min-height:34px" data-a="aopen" data-v="' + m.id + '">' + (op ? 'Ver menos' : 'Ver todo') + '</button>' : '') + '</div>'; }).join('');
   return h;
@@ -876,9 +877,11 @@ const A = {
 // ---------- sonidos premium (sintetizados, sin archivos) ----------
 const SND = { ctx: null };
 function sndCtx() { if (!SND.ctx) { const AC_ = window.AudioContext || window.webkitAudioContext; if (!AC_) return null; SND.ctx = new AC_(); } if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx; }
-function sndTick() { const a = sndCtx(); if (!a) return; const t = a.currentTime; const out = a.createGain(); out.gain.value = 0.5; out.connect(a.destination);
-  const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(820, t + 0.035); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(g).connect(out); o.start(t); o.stop(t + 0.07);
-  const n = a.createBuffer(1, Math.round(a.sampleRate * 0.012), a.sampleRate); const d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = a.createBufferSource(); s.buffer = n; const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const g2 = a.createGain(); g2.gain.value = 0.12; s.connect(hp).connect(g2).connect(out); s.start(t); }
+// Clic sobrio tipo iOS: un «toc» corto, grave y apagado (sin agudos ni ruido), con volumen bajo.
+function sndTick() { const a = sndCtx(); if (!a) return; const t = a.currentTime;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 0.4; const out = a.createGain(); out.gain.value = 0.32; lp.connect(out).connect(a.destination);
+  const o = a.createOscillator(); const g = a.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(300, t + 0.03); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045); o.connect(g).connect(lp); o.start(t); o.stop(t + 0.05);
+  const b = a.createOscillator(); const gb = a.createGain(); b.type = 'sine'; b.frequency.value = 160; gb.gain.setValueAtTime(0.0001, t); gb.gain.exponentialRampToValueAtTime(0.25, t + 0.002); gb.gain.exponentialRampToValueAtTime(0.0001, t + 0.035); b.connect(gb).connect(lp); b.start(t); b.stop(t + 0.04); }
 function sndDone() { const a = sndCtx(); if (!a) return; const t = a.currentTime + 0.02; const out = a.createGain(); out.gain.value = 0.35; out.connect(a.destination);
   [[1318.5, 0], [1975.5, 0.09], [2637, 0.18]].forEach(([f, dt], i) => { [1, 2.01].forEach((m, j) => { const o = a.createOscillator(); const g = a.createGain(); o.type = 'sine'; o.frequency.value = f * m; const st = t + dt; const v = (j ? 0.05 : 0.22) * (i === 2 ? 0.7 : 1); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(v, st + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.7); o.connect(g).connect(out); o.start(st); o.stop(st + 0.75); }); }); }
 const doneScore = () => { let n = D.log.length; [UI.view, keyOf(todayD())].forEach(k => { const r = D.days[k] || {}; for (const x in r) if ((r[x] === true && !/_fail$|_no$/.test(x)) || (x === 'tests' && +r[x] > 0)) n += x === 'tests' ? +r[x] : 1; }); for (const x in D.checks.setup) if (D.checks.setup[x]) n++; if (D.checks.viaje) n++; if (D.checks.depto) n++; return n; };
@@ -989,7 +992,7 @@ async function sbPull() {
   try {
     const r = await sbCall('panel_get'); r.app = await unseal(r.app); r.sync = await unseal(r.sync);
     if (r.sync) D.sync = r.sync;
-    if (r.app && (r.app.savedAt || 0) > (D.savedAt || 0)) { const s = D.sync; D = r.app; D.sync = s; fixD(); }
+    if (r.app && (r.app.savedAt || 0) > (D.savedAt || 0)) { const s = D.sync, ld = D.days || {}; D = r.app; D.sync = s; D.days = D.days || {}; let add = false; for (const k in ld) { const rd = D.days[k] || (D.days[k] = {}); for (const f in ld[k]) { if (ld[k][f] && !rd[f]) { rd[f] = ld[k][f]; add = true; } } } fixD(); if (add) D.savedAt = Date.now(); }
     snapHist();
     localStorage.setItem(KEY, JSON.stringify(D)); SB.st = 'ok'; render();
     if (!r.app || (D.savedAt || 0) > (r.app.savedAt || 0)) sbPush();
@@ -997,7 +1000,7 @@ async function sbPull() {
 }
 function sbPush() {
   if (!sbKey()) return; clearTimeout(SB.t);
-  SB.t = setTimeout(async () => { try { const d = Object.assign({}, D); delete d.sync; await sbCall('panel_put', { slot: 'app', d: await seal(d) }); SB.st = 'ok'; } catch (e) { SB.st = 'pendiente'; } }, 1200);
+  SB.t = setTimeout(async () => { SB.t = null; try { const d = Object.assign({}, D); delete d.sync; await sbCall('panel_put', { slot: 'app', d: await seal(d) }); SB.st = 'ok'; } catch (e) { SB.st = 'pendiente'; } }, 300);
 }
 async function sbLink() {
   const el = document.getElementById('sbk'); const k = (el && el.value || '').trim(); if (!k) return;
@@ -1005,7 +1008,9 @@ async function sbLink() {
   try { await sbCall('panel_get'); SB.st = 'ok'; D.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(D)); await sbPull(); sbPush(); render(); }
   catch (e) { localStorage.removeItem(SB.kk); SB.st = 'llave'; render(); }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sbPull(); });
+function sbFlush() { if (!sbKey() || !SB.t) return; clearTimeout(SB.t); SB.t = null; const d = Object.assign({}, D); delete d.sync; seal(d).then(x => fetch(SB.url + 'panel_put', { method: 'POST', keepalive: true, headers: { apikey: SB.pk, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: sbKey(), slot: 'app', d: x }) })).catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) sbFlush(); else sbPull(); });
+window.addEventListener('pagehide', sbFlush);
 if (location.hash.startsWith('#k=')) { localStorage.setItem(SB.kk, decodeURIComponent(location.hash.slice(3))); history.replaceState(null, '', location.pathname + location.search); }
 sbPull();
 pushCheck();
