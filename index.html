@@ -1004,12 +1004,18 @@ function sbPush() {
 async function sbLink() {
   const el = document.getElementById('sbk'); const k = (el && el.value || '').trim(); if (!k) return;
   localStorage.setItem(SB.kk, k); SB.ek = null;
-  try { await sbCall('panel_get'); SB.st = 'ok'; D.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(D)); await sbPull(); sbPush(); render(); }
+  // dispositivo nuevo: si la nube ya tiene datos, mandan los de la nube (nunca pisarlos con los de acá)
+  try { const r = await sbCall('panel_get'); D.savedAt = await unseal(r.app) ? 0 : Date.now(); await sbPull(); if (SB.st !== 'ok') throw new Error(SB.st); render(); }
   catch (e) { localStorage.removeItem(SB.kk); SB.st = 'llave'; render(); }
 }
 function sbFlush() { if (!sbKey() || !SB.t) return; clearTimeout(SB.t); SB.t = null; const d = Object.assign({}, D); delete d.sync; seal(d).then(x => fetch(SB.url + 'panel_put', { method: 'POST', keepalive: true, headers: { apikey: SB.pk, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: sbKey(), slot: 'app', d: x }) })).catch(() => {}); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) sbFlush(); else sbPull(); });
 window.addEventListener('pagehide', sbFlush);
+// con la app abierta en dos dispositivos: cada 30 s trae lo nuevo del otro (si no estás escribiendo)
+setInterval(async () => {
+  if (document.hidden || !sbKey() || SB.t || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+  try { const a = await unseal((await sbCall('panel_get')).app); if (a && (a.savedAt || 0) > (D.savedAt || 0) && !SB.t) sbPull(); } catch (e) {}
+}, 30000);
 if (location.hash.startsWith('#k=')) { localStorage.setItem(SB.kk, decodeURIComponent(location.hash.slice(3))); history.replaceState(null, '', location.pathname + location.search); }
 sbPull();
 pushCheck();
