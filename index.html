@@ -130,12 +130,12 @@ const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto'
 const ROUT = {
   1: ['Brazos y hombros', [['Curl con barra','3×8–10','Bíceps'],['Press francés','3×8–10','Tríceps'],['Curl martillo','3×10–12','Bíceps y antebrazo'],['Tríceps en polea','3×10–12','Tríceps'],['Elevaciones laterales','3×12–15','Hombros'],['Curl de muñeca','2×15','Antebrazo']]],
   2: ['Pierna 1', [['Sentadilla en Smith','3×8–10','Cuádriceps y glúteos'],['Prensa','3×10','Cuádriceps y glúteos'],['Extensión de cuádriceps','2×12–15','Cuádriceps'],['Curl femoral','3×10–12','Isquios'],['Gemelos','3×12','Gemelos']]],
-  3: ['Pecho y espalda', [['Press banca','4×5–8','Pecho'],['Jalón al pecho','3×8–10','Espalda'],['Press inclinado mancuernas','3×8–10','Pecho'],['Remo con mancuerna','3×8–10','Espalda'],['Face pull','2×15','Hombro de atrás']]],
+  3: ['Pecho, espalda y tríceps', [['Press banca','4×5–8','Pecho'],['Jalón al pecho','3×8–10','Espalda'],['Press inclinado mancuernas','3×8–10','Pecho'],['Remo con mancuerna','3×8–10','Espalda'],['Face pull','2×15','Hombro de atrás'],['Tríceps en polea','3×10–12','Tríceps']]],
   4: ['Pierna 2 y abdomen', [['Peso muerto rumano','3×8–10','Isquios y glúteos'],['Sentadilla búlgara','3×10','Glúteos y cuádriceps'],['Gemelos','3×15','Gemelos'],['Crunch en polea','3×12','Abdomen'],['Plancha','3×45 s','Abdomen']]],
-  5: ['Torso completo', [['Press banca','3×8–10','Pecho'],['Remo con mancuerna','3×10','Espalda'],['Press militar','3×8–10','Hombros'],['Curl inclinado','3×10–12','Bíceps'],['Fondos','2×máx','Tríceps y pecho']]]
+  5: ['Torso completo', [['Press banca','3×8–10','Pecho'],['Remo con mancuerna','3×10','Espalda'],['Press militar','3×8–10','Hombros'],['Curl inclinado','3×10–12','Bíceps'],['Fondos','2×máx','Tríceps y pecho'],['Curl de muñeca','2×15','Antebrazo']]]
 };
 const MUS = { Bíceps: '255,138,51', Tríceps: '255,138,51', Antebrazo: '255,138,51', Brazos: '255,138,51', Hombros: '250,204,21', Pecho: '248,113,113', Espalda: '74,222,128', Cuádriceps: '56,189,248', Isquios: '56,189,248', Glúteos: '56,189,248', Gemelos: '56,189,248', Abdomen: '196,181,253' };
-const DMUS = { 1: ['Bíceps', 'Tríceps', 'Hombros', 'Antebrazo'], 2: ['Cuádriceps', 'Glúteos', 'Isquios', 'Gemelos'], 3: ['Pecho', 'Espalda'], 4: ['Isquios', 'Glúteos', 'Gemelos', 'Abdomen'], 5: ['Pecho', 'Espalda', 'Hombros', 'Brazos'] };
+const DMUS = { 1: ['Bíceps', 'Tríceps', 'Hombros', 'Antebrazo'], 2: ['Cuádriceps', 'Glúteos', 'Isquios', 'Gemelos'], 3: ['Pecho', 'Espalda', 'Tríceps'], 4: ['Isquios', 'Glúteos', 'Gemelos', 'Abdomen'], 5: ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazo'] };
 const KGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12.5, 13, 14, 15, 16, 17.5, 18, 20, 22, 22.5, 24, 25, 26, 27.5, 28, 30, 32, 32.5, 34, 35, 36, 37.5, 38, 40].concat(Array.from({ length: 24 }, (_, i) => 42.5 + i * 2.5), Array.from({ length: 20 }, (_, i) => 105 + i * 5));
 const REPS = Array.from({ length: 30 }, (_, i) => i + 1), SEGS = Array.from({ length: 24 }, (_, i) => 5 + i * 5);
 const DEADLINE = new Date(2027, 4, 1);
@@ -510,7 +510,7 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div>' + vPlan(C) + '</div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 47</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 48</div>';
   return h;
 }
 // plan: lo que hay que cumplir por día, semana y mes para llegar a todas las metas el 01/05/2027
