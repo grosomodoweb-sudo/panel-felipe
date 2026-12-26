@@ -250,6 +250,8 @@ function recOf(k) {
 }
 const VAC = [['2027-01-09', '2027-01-16']];
 const isVac = (k) => VAC.some(v => k >= v[0] && k <= v[1]);
+// objetivo de testeos de la semana: 2 por día hábil, sin contar vacaciones
+const metaT = (mon) => [0, 1, 2, 3, 4].filter(i => !isVac(keyOf(addD(mon, i)))).length * 2;
 function pctOf(k) { if (isVac(k)) return 100; const r = recOf(k); if (!r) return undefined; const L = tasksFor(dateOf(k).getDay(), r); return Math.round(L.reduce((a, t) => a + tv(r, t.id), 0) / L.length * 100); }
 function stats(from, to) {
   const g = {}, cnt = {};
@@ -373,13 +375,13 @@ function weekSum(mon) {
 function calc() {
   const T = todayD(); const VD = dateOf(UI.view); const isToday = UI.view === keyOf(T);
   const done = D.days[UI.view] || {}; const TASKS = tasksFor(VD.getDay(), done);
-  const doneN = TASKS.reduce((a, t) => a + tv(done, t.id), 0); const dayPct = Math.max(0, Math.round(doneN / TASKS.length * 100));
+  const doneN = TASKS.reduce((a, t) => a + tv(done, t.id), 0); const dayPct = isVac(UI.view) ? 100 : Math.max(0, Math.round(doneN / TASKS.length * 100));
   const S7 = stats(addD(T, -6), T), SP = stats(addD(T, -13), addD(T, -7)), S30 = stats(addD(T, -29), T);
   // días medidos: pasados (desde que usás la app) + hoy solo si ya suma
   const pd = []; for (let i = 1; i <= 6; i++) { const k = keyOf(addD(T, -i)); if (isVac(k) || k < D.start) continue; const p = pctOf(k); if (p !== undefined) pd.push(p); }
   const pdP = []; for (let i = 7; i <= 13; i++) { const k = keyOf(addD(T, -i)); if (isVac(k) || k < D.start) continue; const p = pctOf(k); if (p !== undefined) pdP.push(p); }
   const avg = (L) => L.length ? L.reduce((a, b) => a + b, 0) / L.length / 100 : null;
-  const tp0 = pctOf(keyOf(T)); const past = avg(pd); const withT = avg(pd.concat(tp0 !== undefined ? [tp0] : []));
+  const tp0 = isVac(keyOf(T)) ? undefined : pctOf(keyOf(T)); const past = avg(pd); const withT = avg(pd.concat(tp0 !== undefined ? [tp0] : []));
   const r7 = past === null ? (tp0 !== undefined ? tp0 / 100 : null) : Math.max(past, withT);
   const rP = pdP.length >= 4 ? avg(pdP) : null; const trend = r7 !== null && rP !== null ? r7 - rP : null;
   const nDias = pd.length + (tp0 !== undefined ? 1 : 0);
@@ -389,7 +391,7 @@ function calc() {
   const meals7 = MEALS.reduce((a, m) => { const c = c7(m.id); return { d: a.d + c.d, t: a.t + c.t }; }, { d: 0, t: 0 });
   const tw = testsWeek(T);
   const detail = {
-    dinero: 'Ritmo: ' + (c7('tests').d * 2) + ' de 10 tests/semana · esta semana ' + tw,
+    dinero: 'Ritmo: ' + (c7('tests').d * 2) + ' de ' + metaT(weekOf(T)[0]) + ' tests/semana · esta semana ' + tw,
     fisico: 'Gym ' + c7('gym').d + '/' + c7('gym').t + ' · comidas ' + pc(meals7.t ? meals7.d / meals7.t : null) + ' (7 días)',
     aviacion: 'Estudio: ' + c7('avia').d + ' de ' + c7('avia').t + ' días que tocaba · ' + minsWeek(T) + ' min en 7 días',
     personal: 'Lectura ' + c7('leer').d + '/' + c7('leer').t + ' · metas ' + c7('metas').d + '/' + c7('metas').t + ' · referente ' + c7('clase').d + '/' + c7('clase').t + ' (7 días)',
@@ -407,6 +409,7 @@ function calc() {
   let corr = 'Día completo. Mantené el rumbo.';
   if (pendW) corr = 'Corregí ' + GNAME[worst.id] + ': ' + pendW.short;
   else if (pendAny) corr = (worst && worst.lv > 0 ? 'Más floja: ' + GNAME[worst.id] + '. Hoy: ' : 'Hoy: ') + pendAny.short;
+  if (isVac(UI.view)) corr = 'De vacaciones: descansá.';
   let racha = 0; let d = (pctOf(keyOf(T)) || 0) >= 70 ? T : addD(T, -1);
   while ((pctOf(keyOf(d)) || 0) >= 70) { racha++; d = addD(d, -1); }
   return { T, VD, isToday, TASKS, done, doneN, dayPct, S7, SP, S30, st, rumbo, blocks, corr, racha, tw, c7 };
@@ -427,10 +430,10 @@ function vBloques(C, ok) {
 function vTareas(C) {
   const k = UI.view, r = Object.assign({}, C.done, { h6: tv(C.done, 'h6') >= 1 }), AG = D.agenda || [];
   const hoy = AG.filter(a => a.f === k).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
-  const items = [{ id: 'h6', h: '00:00', fijo: 1 }].concat(hoy.map(a => ({ id: 'ag_' + a.id, h: a.h, t: a.t, aid: a.id }))).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
+  const items = (isVac(k) ? [] : [{ id: 'h6', h: '00:00', fijo: 1 }]).concat(hoy.map(a => ({ id: 'ag_' + a.id, h: a.h, t: a.t, aid: a.id }))).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
   const n = items.filter(i => r[i.id]).length;
   let h = '<div class="card tdia" style="gap:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="h" style="font-size:18px;font-weight:700">Tareas del día</span><span class="m" style="font-size:12px;font-weight:700;color:#000">' + n + '/' + items.length + '</span></div>'
-    + vBloques(C, r.h6) + items.filter(i => i.id !== 'h6').map(i => '<div style="display:flex;align-items:center;gap:6px"><button class="row" style="flex:1;min-width:0" data-a="tog" data-v="' + i.id + '">' + box(r[i.id]) + '<span style="display:flex;flex-direction:column;gap:1px;text-align:left"><span class="txt' + (r[i.id] ? ' on' : '') + '" style="font-size:14.5px">' + esc(i.t) + '</span>' + (i.h && !i.fijo ? '<span class="m" style="font-size:10.5px;color:#8f8f8f">' + i.h + ' h</span>' : i.fijo ? '<span class="m" style="font-size:10px;color:#8f8f8f">Fijo · todos los días</span>' : '') + '</span></button>' + (i.aid ? '<button class="mini" aria-label="Borrar tarea" data-a="agdel" data-v="' + i.aid + '">✕</button>' : '') + '</div>').join('');
+    + (isVac(k) ? '' : vBloques(C, r.h6)) + items.filter(i => i.id !== 'h6').map(i => '<div style="display:flex;align-items:center;gap:6px"><button class="row" style="flex:1;min-width:0" data-a="tog" data-v="' + i.id + '">' + box(r[i.id]) + '<span style="display:flex;flex-direction:column;gap:1px;text-align:left"><span class="txt' + (r[i.id] ? ' on' : '') + '" style="font-size:14.5px">' + esc(i.t) + '</span>' + (i.h && !i.fijo ? '<span class="m" style="font-size:10.5px;color:#8f8f8f">' + i.h + ' h</span>' : i.fijo ? '<span class="m" style="font-size:10px;color:#8f8f8f">Fijo · todos los días</span>' : '') + '</span></button>' + (i.aid ? '<button class="mini" aria-label="Borrar tarea" data-a="agdel" data-v="' + i.aid + '">✕</button>' : '') + '</div>').join('');
   h += '<details class="fold"' + (UI.agOpen ? ' open' : '') + '><summary><span style="color:#FF7A1A;font-weight:700">+ Agregar tarea</span><span class="ar">›</span></summary><div style="display:flex;flex-direction:column;gap:8px;padding:6px 0 4px">'
     + '<input id="agt" placeholder="¿Qué tenés que hacer?" value="' + esc(UI.agText || '') + '">'
     + '<button class="btn" data-a="agadd">Guardar tarea</button></div></details>';
@@ -502,7 +505,7 @@ function vInicio(C) {
   for (let n = 1; n <= nD; n++) {
     const dd = new Date(y, mo, n); const k = keyOf(dd); const p = pctOf(k); const fut = dd > T;
     let cls = 'day', mk = '';
-    if (p !== undefined) { if (p >= 100) { cls += ' g'; mk = '✕'; } else if (p > 0) { cls += ' o'; mk = '✕'; } else { cls += ' r'; mk = '✕'; } }
+    if (isVac(k)) mk = '🌴'; else if (p !== undefined) { if (p >= 100) { cls += ' g'; mk = '✕'; } else if (p > 0) { cls += ' o'; mk = '✕'; } else { cls += ' r'; mk = '✕'; } }
     if (k === keyOf(T)) cls += ' t'; if (k === UI.view && !C.isToday) cls += ' sel'; if (fut) cls += ' f';
     cal += '<button class="' + cls + '"' + (fut ? ' disabled' : ' data-a="cal" data-v="' + k + '"') + ' aria-label="' + n + '"><span class="n">' + n + '</span>' + mk + '</button>';
   }
@@ -510,7 +513,7 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div>' + vPlan(C) + '</div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 48</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 49</div>';
   return h;
 }
 // plan: lo que hay que cumplir por día, semana y mes para llegar a todas las metas el 01/05/2027
@@ -538,6 +541,7 @@ function vPlan(C) {
   let h = '<div style="border-top:1px solid #1f1f1f;padding-top:12px;display:flex;flex-direction:column;gap:10px"><span class="h" style="font-size:17px;font-weight:700">Qué cumplir para llegar a todo</span><div class="seg">' + [['dia', 'Día'], ['sem', 'Semana'], ['mes', 'Mes']].map(x => '<button style="flex:1" data-a="plan" data-v="' + x[0] + '" class="' + (modo === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
   const fila = (g, t, v, ok) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;padding:3px 0"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="flex:none;width:8px;height:8px;border-radius:50%;background:rgb(' + AC[g] + ')"></span>' + esc(t) + '</span><span class="m" style="flex:none;font-size:11.5px;font-weight:700;color:' + (ok ? '#22C55E' : '#d4d4d4') + '">' + v + '</span></div>';
   const lbl = (t) => '<span class="m" style="font-size:10.5px;color:#8f8f8f">' + t + '</span>';
+  if (modo === 'dia' && isVac(keyOf(ref))) return h + lbl(DIAS[ref.getDay()] + ' ' + dm(ref)) + '<div style="font-size:14px;color:#22C55E">🌴 Vacaciones: no hay nada que cumplir.</div></div>';
   if (modo === 'dia') return h + lbl(DIAS[ref.getDay()] + ' ' + dm(ref)) + '<div>' + C.TASKS.map(t => { const v = tv(C.done, t.id); return fila(t.goal, t.id === 'tests' ? 'Lanzar 2 testeos' : t.short.charAt(0).toUpperCase() + t.short.slice(1), t.id === 'tests' ? (+C.done.tests || 0) + '/2' : v >= 1 ? '✓' : 'falta', v >= 1); }).join('') + '</div></div>';
   const P = planDe(modo, ref);
   h += lbl((modo === 'mes' ? MESES[ref.getMonth()] + ' ' + ref.getFullYear() : 'del ' + dm(P.a) + ' al ' + dm(P.b)) + ' · hecho / objetivo') + '<div>' + P.L.filter(x => x.m).map(x => { const ok = x.h !== undefined && x.h >= x.m; return fila(x.g, x.t, x.u === 'USD' ? (x.h === undefined ? '—' : money(x.h)) + ' / 30.000' : x.h + '/' + x.m, ok); }).join('') + '</div>';
@@ -562,7 +566,7 @@ function vSemana(C) {
     + '<div class="m" style="font-size:10.5px;color:#FF7A1A">Lunes ' + W.mon.getDate() + '/' + (W.mon.getMonth() + 1) + ' al domingo ' + W.sun.getDate() + '/' + (W.sun.getMonth() + 1) + ' · comparado con la semana anterior</div>'
     + '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #1a1a1a;padding-bottom:6px"><span style="font-weight:700">Cumplimiento total</span><span class="m" style="font-size:12px;font-weight:700">' + pc(W.all) + ' ' + arrow(W.all !== null && W.allP !== null ? W.all - W.allP : null) + '</span></div>'
     + W.areas.map(a => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13.5px;color:rgb(' + AC[a.id] + ');font-weight:600;width:72px">' + a.name + '</span><div style="flex:1;--c:' + AC[a.id] + '">' + bar('ws' + a.id + UI.ws, a.x === null ? 0 : a.x * 100) + '</div><span class="m" style="font-size:11px;width:78px;text-align:right">' + pc(a.x) + ' ' + arrow(a.d) + '</span></div>').join('')
-    + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px">' + [['Testeos', W.tests + ' de 10'], ['Gym', W.gym.d + ' de ' + W.gym.t + ' días'], ['Estudio aviación', hm(W.mins) || '0 min'], ['Clases (vuelo/sim/teo)', String(W.clases)], ['Peso', W.peso === null ? 'sin pesaje' : fmtN(W.peso) + ' kg' + (W.pesoD !== null ? ' (' + (W.pesoD >= 0 ? '+' : '') + fmtN(Math.round(W.pesoD * 10) / 10) + ')' : '')], ['Más floja', W.worst ? GNAME[W.worst.id] : '—']].map(x => '<div style="border:1px solid #1a1a1a;background:#0b0b0b;border-radius:10px;padding:8px 10px"><div class="lbl" style="font-size:9px">' + x[0] + '</div><div class="h" style="font-size:15px;font-weight:700">' + esc(x[1]) + '</div></div>').join('') + '</div></div>';
+    + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px">' + [['Testeos', metaT(W.mon) ? W.tests + ' de ' + metaT(W.mon) : '🌴 ' + W.tests], ['Gym', W.gym.d + ' de ' + W.gym.t + ' días'], ['Estudio aviación', hm(W.mins) || '0 min'], ['Clases (vuelo/sim/teo)', String(W.clases)], ['Peso', W.peso === null ? 'sin pesaje' : fmtN(W.peso) + ' kg' + (W.pesoD !== null ? ' (' + (W.pesoD >= 0 ? '+' : '') + fmtN(Math.round(W.pesoD * 10) / 10) + ')' : '')], ['Más floja', W.worst ? GNAME[W.worst.id] : '—']].map(x => '<div style="border:1px solid #1a1a1a;background:#0b0b0b;border-radius:10px;padding:8px 10px"><div class="lbl" style="font-size:9px">' + x[0] + '</div><div class="h" style="font-size:15px;font-weight:700">' + esc(x[1]) + '</div></div>').join('') + '</div></div>';
   return h;
 }
 const goalRow = (l, v, p, id) => '<div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">' + l + '</span><span style="color:#A3A3A3">' + esc(v) + '</span></div><div style="margin-top:5px">' + bar(id, p) + '</div></div>';
@@ -570,7 +574,7 @@ const goalRow = (l, v, p, id) => '<div><div style="display:flex;justify-content:
 function vPersonal(C) {
   const T = C.T; const k = keyOf(T); const r = D.days[k] || {}; const L = tasksFor(T.getDay(), r).filter(t => t.goal === 'personal'); const n = L.filter(t => r[t.id]).length;
   const nz = [0, 1, 2, 3, 4, 5, 6, 7].map(i => addD(T, i)).find(d => d.getDay() === 3 || d.getDay() === 6); const nzh = nz.getDay() === 3 ? '19:00' : '11:00';
-  const isZ = (d) => d.getDay() === 3 || d.getDay() === 6; let past = 0, left = 0; for (let d = new Date(2026, 10, 2); d <= new Date(2027, 4, 1); d = addD(d, 1)) { if (!isZ(d)) continue; const kk = keyOf(d); if (kk < k || (kk === k && r.zoom)) past++; else left++; }
+  const isZ = (d) => d.getDay() === 3 || d.getDay() === 6; let past = 0, left = 0; for (let d = new Date(2026, 10, 2); d <= new Date(2027, 4, 1); d = addD(d, 1)) { const kk = keyOf(d); if (!isZ(d) || (isVac(kk) && !(D.days[kk] || {}).zoom)) continue; if (kk < k || (kk === k && r.zoom)) past++; else left++; }
   const zoomDays = 11 + Object.keys(D.days).filter(x => x > '2026-12-13' && D.days[x].zoom).length; const faltas = Math.max(0, past - zoomDays);
   const diasM = Math.max(0, Math.round((new Date(2027, 4, 1) - new Date(T.getFullYear(), T.getMonth(), T.getDate())) / 864e5));
   const notas = Object.keys(D.days).filter(x => D.days[x].nota).sort().reverse().slice(0, 8);
@@ -602,7 +606,7 @@ function vNegocio(C) {
   return head('img/impultienda.png', 'Negocio', '', 'border-radius:12px;object-fit:cover')
     + '<div class="card" style="border-color:#22C55E;gap:8px">' + g30(false) + '</div>'
     + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Testeos totales</span><span class="h" style="font-size:32px;font-weight:700;color:#22C55E">' + testsTotal() + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Cuenta cuando el producto ya está pautado (tiene campaña con gasto o lo marcaste «Ya la pauté» en la tabla).</div>' + (() => { const S = D.sync || {}; const v = -500 + (S.holdUsd || 0); return '<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #1f1f1f;padding-top:8px;margin-top:4px"><span style="font-weight:600">Resultado de los testeos</span><span class="h" style="font-size:22px;font-weight:700;color:' + (v < 0 ? '#EF4444' : '#22C55E') + '">' + (v < 0 ? '-' : '+') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR') + '</span></div><div class="m" style="font-size:10.5px;color:#8f8f8f">Arrancó en -USD 500 el 13/12 (incluye testeos sin Utmify) y se ajusta solo con la ganancia de Utmify.</div>'; })() + '</div>'
-    + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Tests esta semana</span><span class="m" style="font-size:10.5px;color:#FF7A1A">' + (() => { const [a, b] = weekOf(C.T); return 'Lunes ' + a.getDate() + (a.getMonth() !== b.getMonth() ? ' de ' + MESES[a.getMonth()] : '') + ' al domingo ' + b.getDate() + ' de ' + MESES[b.getMonth()]; })() + '</span></span><span class="h" style="font-size:32px;font-weight:700;color:#FF6A00">' + C.tw + '/10</span></div>' + bar('tw', C.tw * 10) + (() => { const [a, b] = weekOf(C.T); const L = testsIn(a, b); return L.length ? '<div style="display:flex;flex-direction:column;gap:3px">' + L.map(t => { const d = dateOf(t.d); return '<div class="m" style="font-size:11px;color:#d4d4d4">' + DIAC[d.getDay()] + ' ' + d.getDate() + ' · ' + esc(t.n) + '</div>'; }).join('') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Se cuenta con lo que tildás cada día en «Testeos lanzados hoy».</div>'; })() + '</div>'
+    + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Tests esta semana</span><span class="m" style="font-size:10.5px;color:#FF7A1A">' + (() => { const [a, b] = weekOf(C.T); return 'Lunes ' + a.getDate() + (a.getMonth() !== b.getMonth() ? ' de ' + MESES[a.getMonth()] : '') + ' al domingo ' + b.getDate() + ' de ' + MESES[b.getMonth()]; })() + '</span></span><span class="h" style="font-size:32px;font-weight:700;color:#FF6A00">' + (metaT(weekOf(C.T)[0]) ? C.tw + '/' + metaT(weekOf(C.T)[0]) : '🌴') + '</span></div>' + bar('tw', metaT(weekOf(C.T)[0]) ? C.tw / metaT(weekOf(C.T)[0]) * 100 : 100) + (() => { const [a, b] = weekOf(C.T); const L = testsIn(a, b); return L.length ? '<div style="display:flex;flex-direction:column;gap:3px">' + L.map(t => { const d = dateOf(t.d); return '<div class="m" style="font-size:11px;color:#d4d4d4">' + DIAC[d.getDay()] + ' ' + d.getDate() + ' · ' + esc(t.n) + '</div>'; }).join('') + '</div>' : '<div class="m" style="font-size:10.5px;color:#8f8f8f">Se cuenta con lo que tildás cada día en «Testeos lanzados hoy».</div>'; })() + '</div>'
     + tabla
     + '<div class="card" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="h" style="font-size:18px;font-weight:700">Métricas Utmify</span><div class="seg"><button data-a="utm" data-v="hoy" class="' + (UI.utm === 'hoy' ? 'on' : '') + '">Hoy</button><button data-a="utm" data-v="mes" class="' + (UI.utm === 'mes' ? 'on' : '') + '">Mes</button></div></div>'
     + '<div class="m" style="font-size:10.5px;color:#9a9a9a">' + range + '</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
@@ -611,13 +615,13 @@ function vNegocio(C) {
 }
 
 function vFisico(C) {
-  const T = C.T; const sel = addD(T, UI.fisOff); const sk = keyOf(sel); const sdow = sel.getDay(); const rest = !(sdow >= 1 && sdow <= 5);
+  const T = C.T; const sel = addD(T, UI.fisOff); const sk = keyOf(sel); const sdow = sel.getDay(); const vac = isVac(sk), rest = vac || !(sdow >= 1 && sdow <= 5);
   let h = head('img/fisico.png', 'Físico', DIAS[sdow] + ' ' + sel.getDate() + ' de ' + MESES[sel.getMonth()], 'filter:brightness(0) invert(1)');
-  { const mon = weekOf(T)[0]; h += '<div class="card" style="gap:0"><span class="h" style="font-size:20px;font-weight:700;margin-bottom:6px">Mi semana</span>' + [0, 1, 2, 3, 4, 5, 6].map(q => { const d = addD(mon, q), k = keyOf(d), off = Math.round((d - T) / DAY), mu = DMUS[d.getDay()]; return '<button class="wkr' + (off === UI.fisOff ? ' on' : '') + '" data-a="fis" data-v="' + off + '"><span><span style="display:block;font-size:14px;font-weight:700;color:' + (off ? '#fff' : '#FF8A33') + '">' + (off ? DIAS[d.getDay()].slice(0, 3) : 'Hoy') + '</span><span style="font-size:12px;color:#8f8f8f">' + d.getDate() + '/' + (d.getMonth() + 1) + '</span></span><span style="display:flex;flex-wrap:wrap;gap:4px">' + (mu ? mu.map(x => '<span class="mus" style="--c:' + MUS[x] + '">' + x + '</span>').join('') : '<span style="font-size:13px;color:#777">Descanso</span>') + '</span><span style="color:#22C55E;font-weight:800">' + ((D.days[k] || {}).gym ? '✓' : '') + '</span></button>'; }).join('') + '</div>'; }
+  { const mon = weekOf(T)[0]; h += '<div class="card" style="gap:0"><span class="h" style="font-size:20px;font-weight:700;margin-bottom:6px">Mi semana</span>' + [0, 1, 2, 3, 4, 5, 6].map(q => { const d = addD(mon, q), k = keyOf(d), off = Math.round((d - T) / DAY), vc = isVac(k), mu = vc ? null : DMUS[d.getDay()]; return '<button class="wkr' + (off === UI.fisOff ? ' on' : '') + '" data-a="fis" data-v="' + off + '"><span><span style="display:block;font-size:14px;font-weight:700;color:' + (off ? '#fff' : '#FF8A33') + '">' + (off ? DIAS[d.getDay()].slice(0, 3) : 'Hoy') + '</span><span style="font-size:12px;color:#8f8f8f">' + d.getDate() + '/' + (d.getMonth() + 1) + '</span></span><span style="display:flex;flex-wrap:wrap;gap:4px">' + (mu ? mu.map(x => '<span class="mus" style="--c:' + MUS[x] + '">' + x + '</span>').join('') : '<span style="font-size:13px;color:' + (vc ? '#22C55E">🌴 Vacaciones' : '#777">Descanso') + '</span>') + '</span><span style="color:#22C55E;font-weight:800">' + ((D.days[k] || {}).gym ? '✓' : '') + '</span></button>'; }).join('') + '</div>'; }
   // entrenamiento del día: una línea por ejercicio; se toca para anotar
   const r = D.days[keyOf(T)] || {};
-  h += '<div class="card" style="gap:0"><span class="h" style="font-size:22px;font-weight:700;margin-bottom:6px">' + (rest ? 'Descanso' : ROUT[sdow][0]) + '</span>';
-  if (rest) h += '<div style="font-size:14px;color:#bdbdbd">Hoy no se entrena.</div>';
+  h += '<div class="card" style="gap:0"><span class="h" style="font-size:22px;font-weight:700;margin-bottom:6px">' + (vac ? '🌴 Vacaciones' : rest ? 'Descanso' : ROUT[sdow][0]) + '</span>';
+  if (rest) h += '<div style="font-size:14px;color:#bdbdbd">' + (vac ? 'Del 9 al 16 de enero no se entrena.' : 'Hoy no se entrena.') + '</div>';
   else {
     ROUT[sdow][1].forEach(([n, sr, mus]) => {
       const key = sk + '|' + n, w = D.wlog[key] || {}, op = UI.exOpen === key; let pv = null;
