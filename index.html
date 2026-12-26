@@ -62,10 +62,10 @@ input:focus,select:focus{outline:none;border-color:#FF6A00}
 .btn{min-height:48px;border:none;border-radius:12px;background:#FF6A00;color:#000;font-size:15px;font-weight:700;padding:0 16px}
 .anim>*{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
 .anim>*:nth-child(2){animation-delay:.05s}.anim>*:nth-child(3){animation-delay:.1s}.anim>*:nth-child(4){animation-delay:.15s}.anim>*:nth-child(5){animation-delay:.2s}.anim>*:nth-child(6){animation-delay:.25s}.anim>*:nth-child(7){animation-delay:.3s}.anim>*:nth-child(n+8){animation-delay:.35s}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(8,8,8,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #1f1f1f;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 4px calc(env(safe-area-inset-bottom) + 6px);z-index:10}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(8,8,8,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #1f1f1f;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px 2px calc(env(safe-area-inset-bottom) + 6px);z-index:10}
 nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;font-size:11px;font-weight:600;min-height:52px;color:#8a8a8a;transition:color .2s}
 nav button.on{color:#FF6A00}
-nav button{position:relative;font-size:10.5px}.bdg{position:absolute;top:3px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#FF3B30;color:#fff;font:700 10px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
+nav button,nav a{position:relative;font-size:10.5px}nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:600;min-height:52px;color:#8a8a8a;text-decoration:none}.bdg{position:absolute;top:3px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#FF3B30;color:#fff;font:700 10px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
 .bub{max-width:88%;padding:10px 12px;border-radius:16px;white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.bub.me{align-self:flex-end;background:#FF6A00;color:#000;border-bottom-right-radius:5px}.bub.mt{align-self:flex-start;background:#141414;border:1px solid #262626;color:#f0f0f0;border-bottom-left-radius:5px}.bub .tm{display:block;font:10px 'JetBrains Mono',monospace;opacity:.6;margin-top:4px}
 .msg{border:1px solid #1a1a1a;background:#070707;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}.msg .bd{white-space:pre-wrap;font-size:13.5px;line-height:1.45;color:#e5e5e5;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.msg .bd.cut{max-height:8.7em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
 .tile{position:relative;height:158px;overflow:hidden;text-align:left;border:1px solid #1f1f1f;border-radius:14px;padding:0;color:#fff}
@@ -117,6 +117,7 @@ details.fold[open]>summary .ar{transform:rotate(90deg)}
 <button data-a="tab" data-v="personal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Personal</button>
 <button data-a="tab" data-v="aviacion"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Aviación</button>
 <button data-a="tab" data-v="avisos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z"/></svg>Avisos<span class="bdg" id="bdg" style="display:none"></span></button>
+<a href="https://claude.ai/code" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Claude</a>
 </nav>
 <input type="file" id="imp" accept="application/json" style="display:none">
 <script>
@@ -509,7 +510,7 @@ function vInicio(C) {
     + '<div class="cal m" style="font-size:11px;color:#8a8a8a;text-align:center"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal">' + cal + '</div>'
     + '<div style="display:flex;gap:14px;font-size:12px;color:#D4D4D4;flex-wrap:wrap;align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;background:#22C55E"></span>Todo</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #FF6A00;background:linear-gradient(to top,#FF6A00 50%,#141414 50%)"></span>A medias</span><span style="display:flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:4px;border:2px solid #EF4444"></span>Nada</span></div>' + vPlan(C) + '</div>';
   h += '<div class="m" style="display:flex;gap:10px;justify-content:center;font-size:11px;color:#8a8a8a;padding:4px 0"><button data-a="exp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Exportar datos</button><button data-a="imp" style="background:none;border:1px solid #262626;border-radius:10px;min-height:44px;padding:0 14px">Importar copia</button></div>';
-  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 46</div>';
+  h += '<div class="m" style="text-align:center;font-size:10px;color:#555">Versión 47</div>';
   return h;
 }
 // plan: lo que hay que cumplir por día, semana y mes para llegar a todas las metas el 01/05/2027
@@ -1058,13 +1059,15 @@ const b64e = (u8) => btoa(String.fromCharCode(...u8));
 async function encKey() { if (SB.ek) return SB.ek; const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('panel-felipe-enc|' + sbKey())); SB.ek = await crypto.subtle.importKey('raw', d, 'AES-GCM', false, ['encrypt', 'decrypt']); return SB.ek; }
 async function seal(obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await encKey(), new TextEncoder().encode(JSON.stringify(obj)))); let s = ''; for (let i = 0; i < ct.length; i += 8192) s += String.fromCharCode(...ct.subarray(i, i + 8192)); return { enc: 1, iv: b64e(iv), ct: btoa(s) }; }
 async function unseal(o) { if (!o || !o.enc) return o; const ct = Uint8Array.from(atob(o.ct), c => c.charCodeAt(0)); const iv = Uint8Array.from(atob(o.iv), c => c.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await encKey(), ct))); }
+// tareas que agendó Claude desde la PC: se suman una sola vez (aunque después las borres)
+function agendaIn() { const S = D.sync || {}, seen = new Set(D.agSeen || []), del = new Set(S.agendaDel || []); D.agenda = D.agenda || []; let ch = false; (S.agendaIn || []).forEach(a => { if (seen.has(a.id)) return; seen.add(a.id); ch = true; if (!D.agenda.some(x => x.id === a.id)) D.agenda.push(a); }); if (D.agenda.some(x => del.has(x.id))) { D.agenda = D.agenda.filter(x => !del.has(x.id)); ch = true; } if (ch) { D.agSeen = [...seen].slice(-400); D.savedAt = Date.now(); } }
 async function sbPull() {
   if (!sbKey()) return;
   try {
     const r = await sbCall('panel_get'); r.app = await unseal(r.app); r.sync = await unseal(r.sync);
     if (r.sync) D.sync = r.sync;
     if (r.app && (r.app.savedAt || 0) > (D.savedAt || 0)) { const s = D.sync, ld = D.days || {}; D = r.app; D.sync = s; D.days = D.days || {}; let add = false; for (const k in ld) { const rd = D.days[k] || (D.days[k] = {}); for (const f in ld[k]) { if (ld[k][f] && !rd[f]) { rd[f] = ld[k][f]; add = true; } } } fixD(); if (add) D.savedAt = Date.now(); }
-    snapHist();
+    agendaIn(); snapHist();
     localStorage.setItem(KEY, JSON.stringify(D)); SB.st = 'ok'; render();
     if (!r.app || (D.savedAt || 0) > (r.app.savedAt || 0)) sbPush();
   } catch (e) { SB.st = e.message === '400' ? 'llave' : 'sin red'; }
@@ -1083,10 +1086,10 @@ async function sbLink() {
 function sbFlush() { if (!sbKey() || !SB.t) return; clearTimeout(SB.t); SB.t = null; const d = Object.assign({}, D); delete d.sync; seal(d).then(x => fetch(SB.url + 'panel_put', { method: 'POST', keepalive: true, headers: { apikey: SB.pk, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: sbKey(), slot: 'app', d: x }) })).catch(() => {}); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) sbFlush(); else sbPull(); });
 window.addEventListener('pagehide', sbFlush);
-// con la app abierta en dos dispositivos: cada 30 s trae lo nuevo del otro (si no estás escribiendo)
+// con la app abierta en dos dispositivos: cada 1 minuto trae lo nuevo del otro (si no estás escribiendo)
 setInterval(async () => {
-  if (document.hidden || !sbKey() || SB.t || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
-  try { const a = await unseal((await sbCall('panel_get')).app); if (a && (a.savedAt || 0) > (D.savedAt || 0) && !SB.t) sbPull(); } catch (e) {}
+  if (document.hidden || !sbKey() || SB.t || (SB.pq = !SB.pq) || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+  try { const r = await sbCall('panel_get'), a = await unseal(r.app), y = await unseal(r.sync) || {}, o = D.sync || {}, ag = (x) => (x.agendaIn || []).map(t => t.id).join() + '|' + (x.agendaDel || []).join(); if (((a && (a.savedAt || 0) > (D.savedAt || 0)) || ag(y) !== ag(o)) && !SB.t) sbPull(); } catch (e) {}
 }, 30000);
 if (location.hash.startsWith('#k=')) { localStorage.setItem(SB.kk, decodeURIComponent(location.hash.slice(3))); history.replaceState(null, '', location.pathname + location.search); }
 sbPull();

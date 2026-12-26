@@ -63,6 +63,8 @@ function rutina(app, art) {
   const dow = art.getUTCDay(); const hm = art.getUTCHours() * 60 + art.getUTCMinutes(); const k = keyOf(art); const r = (app.days || {})[k] || {};
   const L = [];
   const at = (h, m, id, txt, cond = true) => { if (cond) L.push({ min: h * 60 + m, id: k + '|' + id, txt }); };
+  // tareas con hora: el robot corre cada ~30 minutos, así que avisa con hasta 35 de anticipación para no llegar tarde
+  { const S = app._sync || {}, seen = new Set(app.agSeen || []), del = new Set(S.agendaDel || []); (app.agenda || []).concat((S.agendaIn || []).filter(a => !seen.has(a.id) && !(app.agenda || []).some(x => x.id === a.id))).forEach(a => { if (a.f !== k || !a.h || del.has(a.id) || r['ag_' + a.id]) return; const [h, m] = a.h.split(':').map(Number); at(0, h * 60 + m - 35, 'ag|' + a.id + '|' + a.h, 'A las ' + a.h + ': ' + a.t, hm <= h * 60 + m + 30); }); }
   at(7, 0, 'peso', 'Hoy es lunes: pesate en ayunas, después del baño y antes de desayunar. Cargalo en Físico.', dow === 1);
   at(18, 45, 'zoom', 'Zoom con Santiago a las 19:00. Entrá 5 minutos antes.', dow === 3);
   at(10, 45, 'zoom', 'Zoom con Santiago a las 11:00. Entrá 5 minutos antes.', dow === 6);
@@ -70,7 +72,7 @@ function rutina(app, art) {
   const U = ((app._sync || {}).utmHoy); const money = (v) => (v < 0 ? '-' : '+') + 'USD ' + Math.abs(Math.round(v)).toLocaleString('es-AR');
   const dia = () => U ? (U.gan >= 0 ? '✅ ' : '❌ ') + 'Vas ' + money(U.gan) + ' hoy · gastaste USD ' + Math.round(U.gasto) + ' · ' + U.ventas + ' venta' + (U.ventas === 1 ? '' : 's') + ' · facturaste USD ' + Math.round(U.net) + ' (Utmify)' : 'Sin datos de Utmify todavía.';
   at(13, 0, 'dia13', dia()); at(23, 0, 'dia23', dia());
-  return L.filter(x => x.min <= hm).map(x => ({ ...x, cat: /\|dia(13|23)$/.test(x.id) ? 'dia' : 'rutina' }));
+  return L.filter(x => x.min <= hm).map(x => ({ ...x, cat: /\|dia(13|23)$/.test(x.id) ? 'dia' : /\|ag\|/.test(x.id) ? 'agenda' : 'rutina' }));
 }
 
 const [cmd, a1, a2, a3] = process.argv.slice(2);
