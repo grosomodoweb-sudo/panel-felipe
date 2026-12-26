@@ -63,8 +63,6 @@ function rutina(app, art) {
   const dow = art.getUTCDay(); const hm = art.getUTCHours() * 60 + art.getUTCMinutes(); const k = keyOf(art); const r = (app.days || {})[k] || {};
   const L = [];
   const at = (h, m, id, txt, cond = true) => { if (cond) L.push({ min: h * 60 + m, id: k + '|' + id, txt }); };
-  at(6, 20, 'b1', 'En 10 minutos arranca el bloque 1 de trabajo (6:30 a 8:30). Lanzá los testeos del día.');
-  at(15, 20, 'b2', 'En 10 minutos arranca el bloque 2 de trabajo (15:30 a 19:30).');
   at(7, 0, 'peso', 'Hoy es lunes: pesate en ayunas, después del baño y antes de desayunar. Cargalo en Físico.', dow === 1);
   at(18, 45, 'zoom', 'Zoom con Santiago a las 19:00. Entrá 5 minutos antes.', dow === 3);
   at(10, 45, 'zoom', 'Zoom con Santiago a las 11:00. Entrá 5 minutos antes.', dow === 6);
@@ -89,7 +87,7 @@ if (cmd === 'add') {
   due.push(...alert);
   const nuevos = due.map(x => newMsg(x.cat || 'rutina', x.txt));
   const pend = (sync.inbox || []).filter(m => !m.p).concat(nuevos);
-  const res = await sendPush(app, pend.map(toPayload));
+  const res = await sendPush(app, pend.filter(m => !/^(radar|winners)$/.test(m.cat)).map(toPayload));
   const ids = new Set(pend.map(m => m.id)); const rut = due.map(x => x.id);
   await addMsgs(nuevos.map(m => ({ ...m, p: 1 })), (s) => ({ rutSent: [...new Set([...(s.rutSent || []), ...rut])].slice(-120), pushAt: now.toISOString(), inbox: undefined }));
   // marcar como enviados los que ya estaban en el buzón
