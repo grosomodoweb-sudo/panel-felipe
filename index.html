@@ -144,7 +144,7 @@ const DEGS0 = 0;
 const DEGS = [0, 58, 118, 180, 0];
 const TIPOS = ['Vuelo con instructor', 'Vuelo solo', 'Simulador', 'Teórica'];
 
-function tv(r, id) { if (!r) return 0; if (id === 'redes' && r.redes_fail) return -Math.min(1, Math.max(0.25, ((+r.redes_min || 90) - 60) / 120)); if (id === 'tests') return r.tests === true ? 1 : Math.min(2, +r.tests || 0) / 2; return r[id] ? 1 : 0; }
+function tv(r, id) { if (!r) return 0; if (id === 'redes' && r.redes_fail) return -Math.min(1, Math.max(0.25, ((+r.redes_min || 90) - 60) / 120)); if (id === 'tests') return r.tests === true ? 1 : Math.min(2, +r.tests || 0) / 2; if (id === 'h6' && r.h6 === undefined) return ((r.b1 ? 1 : 0) + (r.b2 ? 1 : 0)) / 2; /* días viejos: dos bloques */ return r[id] ? 1 : 0; }
 const fmtN = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
 function tasksFor(dow, r) {
   const L = [
@@ -154,8 +154,7 @@ function tasksFor(dow, r) {
   ];
   if ((dow >= 1 && dow <= 5) || (r && +r.tests > 0)) L.push({ id: 'tests', goal: 'dinero', short: 'lanzar 2 testeos', chip: 'Testeos' });
   if ((dow >= 1 && dow <= 5) || (r && r.gym)) L.push({ id: 'gym', goal: 'fisico', short: 'ir al gym', chip: 'Gym' });
-  L.push({ id: 'b1', goal: 'dinero', short: 'bloque de trabajo 6:30–8:30', chip: 'Bloque 1 · 6:30–8:30' });
-  L.push({ id: 'b2', goal: 'dinero', short: 'bloque de trabajo 15:30–19:30', chip: 'Bloque 2 · 15:30–19:30' });
+  L.push({ id: 'h6', goal: 'dinero', short: 'cumplir 6 horas de trabajo', chip: '6 horas de trabajo' });
   MEALS.forEach(m => L.push({ id: m.id, goal: 'fisico', short: m.label.toLowerCase(), chip: m.label }));
   if (!(r && r.avia_no)) L.push({ id: 'avia', goal: 'aviacion', short: 'estudiar aviación', chip: 'Estudié aviación' });
   L.push({ id: 'leer', goal: 'personal', short: 'leer 20 minutos', chip: 'Leí 20 minutos' });
@@ -402,9 +401,9 @@ function calc() {
 const bar = (id, p, white) => { const w = Math.max(2, Math.min(100, Math.round(p))); return '<div class="track"><div class="fill' + (white ? ' w' : '') + '" data-bar="' + id + '" data-w="' + w + '" style="width:' + (UI.bars[id] ?? 0) + '%"><span class="shim"></span></div></div>'; };
 const hm = (m) => { m = +m || 0; const h = Math.floor(m / 60), r = m % 60; return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r ? r + ' min' : ''); };
 function vTareas(C) {
-  const k = UI.view, r = C.done, AG = D.agenda || [];
+  const k = UI.view, r = Object.assign({}, C.done, { h6: tv(C.done, 'h6') >= 1 }), AG = D.agenda || [];
   const hoy = AG.filter(a => a.f === k).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
-  const items = [{ id: 'b1', h: '06:30', t: 'Primer bloque de trabajo · 6:30 a 8:30', fijo: 1 }, { id: 'b2', h: '15:30', t: 'Segundo bloque de trabajo · 15:30 a 19:30', fijo: 1 }].concat(hoy.map(a => ({ id: 'ag_' + a.id, h: a.h, t: a.t, aid: a.id }))).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
+  const items = [{ id: 'h6', h: '00:00', t: 'Cumple con 6 horas de trabajo mínimas', fijo: 1 }].concat(hoy.map(a => ({ id: 'ag_' + a.id, h: a.h, t: a.t, aid: a.id }))).sort((a, b) => (a.h || '99') < (b.h || '99') ? -1 : 1);
   const n = items.filter(i => r[i.id]).length;
   let h = '<div class="card tdia" style="gap:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="h" style="font-size:18px;font-weight:700">Tareas del día</span><span class="m" style="font-size:12px;font-weight:700;color:#000">' + n + '/' + items.length + '</span></div>'
     + items.map(i => '<div style="display:flex;align-items:center;gap:6px"><button class="row" style="flex:1;min-width:0" data-a="tog" data-v="' + i.id + '">' + box(r[i.id]) + '<span style="display:flex;flex-direction:column;gap:1px;text-align:left"><span class="txt' + (r[i.id] ? ' on' : '') + '" style="font-size:14.5px">' + esc(i.t) + '</span>' + (i.h && !i.fijo ? '<span class="m" style="font-size:10.5px;color:#8f8f8f">' + i.h + ' h</span>' : i.fijo ? '<span class="m" style="font-size:10px;color:#8f8f8f">Fijo · todos los días</span>' : '') + '</span></button>' + (i.aid ? '<button class="mini" aria-label="Borrar tarea" data-a="agdel" data-v="' + i.aid + '">✕</button>' : '') + '</div>').join('');
