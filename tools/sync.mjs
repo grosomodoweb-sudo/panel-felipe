@@ -38,4 +38,18 @@ else if (cmd === 'utmify') {
   const now = open((await call('panel_get', {})).sync);
   await call('panel_put', { slot: 'sync', d: seal({ ...now, ...add }) }); console.log('GUARDADO OK utmify: ganMes ' + add.ganMes + ' · netoMes ' + add.utmNetMes + ' · gastoMes ' + add.utmGastoMes + ' · ventasMes ' + add.utmVentasMes + ' · total ' + add.utmTotal + ' · holdeado ' + add.holdUsd);
 }
-else { console.error('Comando: get | merge | utmify'); process.exit(1); }
+else if (cmd === 'profit') {
+  // Lee la calculadora propia (reemplaza a Utmify desde el 27/12/2026). proBase = lo acumulado hasta el 26/12, congelado.
+  const B = cur.proBase; if (!cur.proUrl || !B) { console.error('Falta proUrl o proBase'); process.exit(1); }
+  let r; for (let i = 0; i < 3 && !(r && r.ok); i++) { if (i) await new Promise(s => setTimeout(s, 8000)); try { r = JSON.parse(await (await fetch(cur.proUrl + '&desde=' + B.desde, { signal: AbortSignal.timeout(60000) })).text()); } catch (e) { r = null; } }
+  if (!r || !r.ok) { console.error('La calculadora no respondió'); process.exit(1); }
+  if (r.error) console.log('Aviso de la calculadora: ' + r.error);
+  const c2 = (v) => Math.round(v * 100) / 100, hoy = r.hoy, mes = hoy.slice(0, 7);
+  const suma = (f) => Object.keys(r.dias).filter(f).reduce((a, d) => { const x = r.dias[d]; a.net += x.neto; a.gasto += x.gasto; a.bruto += x.bruto; a.ventas += x.ventas; return a; }, { net: 0, gasto: 0, bruto: 0, ventas: 0 });
+  const M = suma(d => d.slice(0, 7) === mes), H = suma(d => d === hoy), T = suma(() => true), b = mes === B.mes ? B : { netMes: 0, gastoMes: 0, ventasMes: 0 };
+  const add = { utmNetMes: c2(b.netMes + M.net), utmGastoMes: c2(b.gastoMes + M.gasto), utmVentasMes: b.ventasMes + M.ventas, ganMes: c2(b.netMes + M.net - b.gastoMes - M.gasto),
+    utmHoy: { net: c2(H.net), gasto: c2(H.gasto), gan: c2(H.net - H.gasto), ventas: H.ventas }, utmTotal: c2(B.total + T.bruto), utmNetTotal: c2(B.netTotal + T.net), holdUsd: c2(B.hold + T.net - T.gasto), utmAt: new Date().toISOString() };
+  const now = open((await call('panel_get', {})).sync);
+  await call('panel_put', { slot: 'sync', d: seal({ ...now, ...add }) }); console.log('GUARDADO OK calculadora: ganMes ' + add.ganMes + ' · hoy ' + add.utmHoy.gan + ' · holdeado ' + add.holdUsd);
+}
+else { console.error('Comando: get | merge | profit | utmify'); process.exit(1); }
