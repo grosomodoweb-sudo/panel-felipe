@@ -14,8 +14,14 @@ const open = (o) => { if (!o || !o.enc) return o || {}; const b = Buffer.from(o.
 const call = async (fn, body) => { const r = await fetch(URL + fn, { method: 'POST', headers: { apikey: PK, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: K, ...body }) }); const t = await r.text(); if (!r.ok) throw new Error(fn + ' ' + r.status + ' ' + t.slice(0, 120)); return JSON.parse(t); };
 const [cmd, arg] = process.argv.slice(2);
 const cur = open((await call('panel_get', {})).sync);
+// impBase = lo que ya había en la cuenta anterior de Impultienda (cerrada el 26/12/2026): se suma a lo que trae la cuenta nueva
+const conBase = (o) => { const b = cur.impBase; if (!b) return o; const r = { ...o }, mes = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);
+  const mas = (k, v) => { if (typeof r[k] === 'number') r[k] = Math.round((r[k] + v) * 100) / 100; };
+  mas('impTotal', b.total); mas('impVentas', b.ventas); if (mes === b.mes) mas('impMes', b.impMes);
+  if (Array.isArray(r.tests)) r.tests = r.tests.concat(b.tests.filter(x => !r.tests.some(y => y.n === x.n)));
+  return r; };
 if (cmd === 'get') { console.log(JSON.stringify(cur)); }
-else if (cmd === 'merge') { const next = { ...cur, ...JSON.parse(arg) }; await call('panel_put', { slot: 'sync', d: seal(next) }); console.log('GUARDADO OK: ' + Object.keys(JSON.parse(arg)).join(', ')); }
+else if (cmd === 'merge') { const next = { ...cur, ...conBase(JSON.parse(arg)) }; await call('panel_put', { slot: 'sync', d: seal(next) }); console.log('GUARDADO OK: ' + Object.keys(JSON.parse(arg)).join(', ')); }
 else if (cmd === 'guardar-utmify-url') { await call('panel_put', { slot: 'sync', d: seal({ ...cur, utmUrl: process.env.UTMIFY_URL }) }); console.log('URL de Utmify guardada cifrada'); }
 else if (cmd === 'utmify') {
   // Lee Utmify (solo lectura) y guarda: ganancia del mes, hoy, facturación total y lo holdeado desde el 13/12/2026.
